@@ -1,0 +1,3182 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Studio Sertifikat PKL — MPLB 2026</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Plus Jakarta Sans + Font Sertifikat -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Cinzel:wght@600;700;800&family=Great+Vibes&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- SheetJS untuk Download Template & Import Excel (.xlsx) -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            serif: ['"Playfair Display"', 'serif'],
+            cinzel: ['"Cinzel"', 'serif'],
+            script: ['"Great Vibes"', 'cursive'],
+            brush: ['"Alex Brush"', 'cursive'],
+          },
+          colors: {
+            navy: {
+              DEFAULT: '#0B3A6A',
+              dark: '#062E5C',
+              light: '#0C4B8E',
+            },
+            gold: {
+              DEFAULT: '#D4AF37',
+              dark: '#B8891F',
+              light: '#F7DA78',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Reset & Scrollbar Halus */
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+
+    /* Kanvas Sertifikat Presisi A4 Landscape (297mm x 210mm) */
+    .cert-page {
+      width: 297mm;
+      height: 210mm;
+      position: relative;
+      background-color: #ffffff;
+      overflow: hidden;
+      box-sizing: border-box;
+      box-shadow: 0 20px 45px -12px rgba(11, 58, 106, 0.28), 0 0 0 1px rgba(15, 23, 42, 0.08);
+      transform-origin: top center;
+      flex-shrink: 0;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+
+    .cert-bg-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .cert-content-layer {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      height: 100%;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Efek Judul Sertifikat Navy/Emas */
+    .cert-title-shadow {
+      text-shadow: 2px 3px 0px rgba(212, 175, 55, 0.35), 0 4px 10px rgba(6, 46, 92, 0.12);
+    }
+
+    /* Teks bersih tanpa kotak background di belakangnya */
+    .cert-readability-panel {
+      background: transparent;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      border-radius: 0;
+      padding: 0;
+      box-shadow: none;
+    }
+
+    .cert-text-crisp {
+      text-shadow: none;
+    }
+
+    /* Tabel Transkrip Formal */
+    .transkrip-table {
+      width: 100%;
+      border-collapse: collapse;
+      border: 1.5px solid #0f172a;
+      background-color: transparent;
+    }
+    .transkrip-table th,
+    .transkrip-table td {
+      border: 1px solid #0f172a;
+      padding: 4px 8px;
+      line-height: 1.25;
+      vertical-align: middle;
+    }
+    .transkrip-table th {
+      font-weight: 700;
+      text-align: center;
+      background-color: rgba(241, 245, 249, 0.65);
+    }
+
+    /* Tabel Keterangan */
+    .ket-table {
+      border-collapse: collapse;
+      border: 1.2px solid #0f172a;
+      background-color: transparent;
+      font-size: 10.5pt;
+    }
+    .ket-table th,
+    .ket-table td {
+      border: 1px solid #0f172a;
+      padding: 3px 12px;
+      text-align: center;
+    }
+
+    /* Animasi Toast */
+    @keyframes slideInUp {
+      from { transform: translateY(16px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .toast-enter {
+      animation: slideInUp 0.25s ease-out forwards;
+    }
+
+    /* Area Cetak Khusus (Batch Print / Single Print) */
+    #print-mount {
+      display: none;
+    }
+
+    /* Aturan Presisi @media print */
+    @media print {
+      @page {
+        size: A4 landscape;
+        margin: 0;
+      }
+      html, body {
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 297mm !important;
+        background: #ffffff !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      #app-shell,
+      .no-print,
+      #toast-container,
+      .modal-backdrop {
+        display: none !important;
+      }
+      #print-mount {
+        display: block !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      #print-mount .cert-page {
+        width: 297mm !important;
+        height: 210mm !important;
+        margin: 0 !important;
+        box-shadow: none !important;
+        transform: none !important;
+        page-break-after: always;
+        break-after: page;
+        page-break-inside: avoid;
+        break-inside: avoid;
+      }
+      #print-mount .cert-page:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+    }
+  </style>
+</head>
+<body class="antialiased">
+
+  <!-- Container Aplikasi Utama (Disembunyikan saat Print) -->
+  <div id="app-shell" class="min-h-screen flex flex-col lg:flex-row no-print">
+
+    <!-- Mobile Header -->
+    <header class="lg:hidden bg-navy text-white px-4 py-3 flex items-center justify-between shadow-md sticky top-0 z-30">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-gold-light to-gold-dark flex items-center justify-center text-navy-dark font-extrabold shadow">
+          SP
+        </div>
+        <div>
+          <h1 class="font-bold text-sm leading-tight">Sertifikat PKL</h1>
+          <p class="text-[11px] text-blue-200">Studio MPLB 2026</p>
+        </div>
+      </div>
+      <button id="mobile-menu-btn" class="p-2 rounded-lg bg-white/10 hover:bg-white/20 transition">
+        <i data-lucide="menu" class="w-5 h-5"></i>
+      </button>
+    </header>
+
+    <!-- Sidebar Navigasi -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-72 bg-navy-dark text-white flex flex-col shadow-xl transition-transform duration-200 -translate-x-full lg:translate-x-0">
+      <!-- Brand -->
+      <div class="px-5 py-5 border-b border-white/10 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-gold-light via-gold to-gold-dark flex items-center justify-center text-navy-dark font-extrabold shadow-lg">
+            <i data-lucide="award" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <h1 class="font-bold text-base tracking-tight leading-tight">Sertifikat PKL</h1>
+            <p class="text-[11px] text-gold-light/90 font-medium">SMK PGRI 1 Pacitan • 2026</p>
+          </div>
+        </div>
+        <button id="close-sidebar-btn" class="lg:hidden p-1.5 rounded-lg hover:bg-white/10">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Menu Tabs -->
+      <nav class="flex-1 px-3 py-4 space-y-1 overflow-y-auto" id="sidebar-nav">
+        <button data-tab="preview" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all bg-gold text-navy-dark shadow">
+          <i data-lucide="printer" class="w-4 h-4 shrink-0"></i>
+          <span>Pratinjau & Cetak</span>
+        </button>
+        <button data-tab="students" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-blue-100 hover:bg-white/10 transition-all">
+          <i data-lucide="users" class="w-4 h-4 shrink-0"></i>
+          <span>Database Siswa & Nilai</span>
+        </button>
+        <button data-tab="dudi" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-blue-100 hover:bg-white/10 transition-all">
+          <i data-lucide="building-2" class="w-4 h-4 shrink-0"></i>
+          <span>Database DUDI</span>
+        </button>
+        <button data-tab="majors" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-blue-100 hover:bg-white/10 transition-all">
+          <i data-lucide="graduation-cap" class="w-4 h-4 shrink-0"></i>
+          <span>Data Jurusan</span>
+        </button>
+        <button data-tab="mapping" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-blue-100 hover:bg-white/10 transition-all">
+          <i data-lucide="list-checks" class="w-4 h-4 shrink-0"></i>
+          <span>Mapping Aspek Penilaian</span>
+        </button>
+        <button data-tab="scores" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-blue-100 hover:bg-white/10 transition-all">
+          <i data-lucide="calculator" class="w-4 h-4 shrink-0"></i>
+          <span>Input Nilai</span>
+        </button>
+        <button data-tab="design" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-blue-100 hover:bg-white/10 transition-all">
+          <i data-lucide="palette" class="w-4 h-4 shrink-0"></i>
+          <span>Background & Desain</span>
+        </button>
+      </nav>
+
+      <!-- Status Persistensi & Quick Backup -->
+      <div class="p-4 border-t border-white/10 space-y-2.5">
+        <div class="flex items-center gap-2 text-xs text-blue-200 bg-white/5 px-3 py-2 rounded-lg">
+          <span id="db-status-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span id="db-status-text" class="truncate">Menghubungkan...</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-export-json" class="flex items-center justify-center gap-1.5 text-xs font-medium bg-white/10 hover:bg-white/20 px-2.5 py-2 rounded-lg transition">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i> Backup
+          </button>
+          <label class="flex items-center justify-center gap-1.5 text-xs font-medium bg-white/10 hover:bg-white/20 px-2.5 py-2 rounded-lg transition cursor-pointer">
+            <i data-lucide="upload" class="w-3.5 h-3.5"></i> Restore
+            <input type="file" id="input-import-json" accept=".json" class="hidden" />
+          </label>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Backdrop Sidebar Mobile -->
+    <div id="sidebar-backdrop" class="fixed inset-0 bg-black/50 z-30 hidden lg:hidden"></div>
+
+    <!-- Konten Utama -->
+    <main class="flex-1 min-w-0 flex flex-col">
+      <div id="main-content" class="flex-1 p-4 md:p-6 max-w-[1600px] w-full mx-auto">
+        <!-- Konten tab akan dirender di sini oleh JS -->
+      </div>
+    </main>
+  </div>
+
+  <!-- Area Khusus Cetak (Akan diisi otomatis sebelum window.print) -->
+  <div id="print-mount"></div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-[100] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Modal Dinamis (Student / Scores / DUDI / Confirm / CSV Import) -->
+  <div id="modal-root"></div>
+
+  <!-- Script Aplikasi + Firebase Firestore -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // =========================================================================
+    // 1. UTILITAS UMUM & FORMATTER INDONESIA
+    // =========================================================================
+    const BULAN_INDO = [
+      "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+      "Juli", "Agustus", "September", "Oktober", "November", "Desember"
+    ];
+    const BULAN_ROMAWI = ["I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII"];
+
+    function uid(prefix = 'id') {
+      return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function formatTanggalIndo(dateStr, includeYear = true) {
+      if (!dateStr) return '';
+      const parts = dateStr.split('-');
+      if (parts.length !== 3) return dateStr;
+      const y = parseInt(parts[0], 10);
+      const m = parseInt(parts[1], 10) - 1;
+      const d = parseInt(parts[2], 10);
+      if (isNaN(y) || isNaN(m) || isNaN(d)) return dateStr;
+      return includeYear ? `${d} ${BULAN_INDO[m]} ${y}` : `${d} ${BULAN_INDO[m]}`;
+    }
+
+    function formatRentangDepan(mulai, selesai) {
+      if (!mulai || !selesai) return '-';
+      const p1 = mulai.split('-');
+      const p2 = selesai.split('-');
+      if (p1.length === 3 && p2.length === 3 && p1[0] === p2[0]) {
+        return `${formatTanggalIndo(mulai, false)} sampai tanggal ${formatTanggalIndo(selesai, true)}`;
+      }
+      return `${formatTanggalIndo(mulai, true)} sampai tanggal ${formatTanggalIndo(selesai, true)}`;
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        success: 'bg-emerald-600 text-white border-emerald-700',
+        error: 'bg-rose-600 text-white border-rose-700',
+        info: 'bg-navy text-white border-navy-dark',
+        warning: 'bg-amber-500 text-navy-dark border-amber-600',
+      };
+      const icons = {
+        success: 'check-circle-2',
+        error: 'alert-circle',
+        info: 'info',
+        warning: 'alert-triangle',
+      };
+      const el = document.createElement('div');
+      el.className = `toast-enter pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-sm font-medium ${colors[type] || colors.info}`;
+      el.innerHTML = `<i data-lucide="${icons[type] || 'info'}" class="w-4 h-4 shrink-0"></i><span>${escapeHtml(message)}</span>`;
+      container.appendChild(el);
+      if (window.lucide) lucide.createIcons();
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        el.style.transition = 'all 0.25s ease';
+        setTimeout(() => el.remove(), 260);
+      }, 3200);
+    }
+
+    // Kompresi gambar otomatis via Canvas agar aman dari batas 1MB Firestore
+    function readFileAsDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error('Gagal membaca file'));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function compressImageFile(file, maxWidth = 1200, maxHeight = 900, mime = 'image/png', quality = 0.85) {
+      return new Promise(async (resolve, reject) => {
+        if (!file) return reject(new Error('File kosong'));
+        const fileName = (file.name || '').toLowerCase();
+        const isSvg = file.type === 'image/svg+xml' || fileName.endsWith('.svg');
+        const isGif = file.type === 'image/gif' || fileName.endsWith('.gif');
+
+        let dataUrl = '';
+        try {
+          dataUrl = await readFileAsDataUrl(file);
+        } catch (err) {
+          return reject(err);
+        }
+
+        if (isSvg || isGif) {
+          return resolve(dataUrl);
+        }
+
+        const objectUrl = URL.createObjectURL(file);
+        const cleanup = () => {
+          try { URL.revokeObjectURL(objectUrl); } catch {}
+        };
+
+        const img = new Image();
+        img.onload = () => {
+          try {
+            let w = img.naturalWidth || img.width || 1200;
+            let h = img.naturalHeight || img.height || 900;
+            const ratio = Math.min(maxWidth / w, maxHeight / h, 1);
+            w = Math.max(1, Math.round(w * ratio));
+            h = Math.max(1, Math.round(h * ratio));
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) {
+              cleanup();
+              return resolve(dataUrl);
+            }
+            if (mime === 'image/jpeg') {
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, w, h);
+            }
+            ctx.drawImage(img, 0, 0, w, h);
+            const result = canvas.toDataURL(mime, quality);
+            cleanup();
+            resolve(result || dataUrl);
+          } catch {
+            cleanup();
+            resolve(dataUrl);
+          }
+        };
+        img.onerror = () => {
+          cleanup();
+          // Tetap gunakan Data URL asli agar format khusus (WEBP/AVIF/TIFF/HEIC) tetap bisa tersimpan
+          resolve(dataUrl);
+        };
+        img.src = objectUrl;
+      });
+    }
+
+    // =========================================================================
+    // 2. DATA AWAL (SEED DATA) SESUAI FILE CONTOH MPLB 2026
+    // =========================================================================
+    function createDefaultDesign() {
+      return {
+        schoolName: 'SMK PGRI 1 Pacitan',
+        defaultJurusan: 'MPLB',
+        certNoPattern: '{no}/PKL/{jurusan}/{bulan_romawi}/{tahun}',
+        front: {
+          preset: 'mplb_front',
+          primaryColor: '#062E5C',
+          secondaryColor: '#D4AF37',
+          customBg: '',
+          bgFit: 'cover',
+          bgOpacity: 100,
+          bgBrightness: 100,
+          showBadge: true,
+          badgePosition: 'top-left',
+          customLogo: '',
+          titleFont: 'script',
+          titleSize: 78,
+          nameSize: 30,
+          textColor: '#0f172a',
+          marginTop: 32,
+          marginBottom: 22,
+          marginLeft: 28,
+          marginRight: 28,
+        },
+        back: {
+          preset: 'mplb_back',
+          primaryColor: '#062E5C',
+          secondaryColor: '#D4AF37',
+          customBg: '',
+          bgFit: 'cover',
+          bgOpacity: 100,
+          bgBrightness: 100,
+          showBadge: true,
+          badgePosition: 'top-right',
+          customLogo: '',
+          textColor: '#0f172a',
+          marginTop: 28,
+          marginBottom: 22,
+          marginLeft: 24,
+          marginRight: 24,
+        },
+        summaryMode: 'jumlah_only', // 'jumlah_only' | 'rata_only' | 'both'
+        jumlahPredicateFromAvg: true,
+        grades: [
+          { min: 90, max: 100, grade: 'A', label: 'SANGAT BAIK' },
+          { min: 80, max: 89, grade: 'B', label: 'BAIK' },
+          { min: 70, max: 79, grade: 'C', label: 'CUKUP' },
+        ]
+      };
+    }
+
+    function createSeedState() {
+      const mappingId = 'map_mplb_2026';
+      return {
+        version: 2,
+        design: createDefaultDesign(),
+        majors: [
+          {
+            id: 'maj_tsm',
+            code: 'TSM',
+            name: 'Teknik Sepeda Motor',
+            description: 'Program keahlian perawatan, perbaikan mesin, kelistrikan, dan sasis sepeda motor.'
+          },
+          {
+            id: 'maj_mplb',
+            code: 'MPLB',
+            name: 'Managemen Perkantoran dan Layanan Bisnis',
+            description: 'Program keahlian kearsipan, administrasi perkantoran, dan layanan bisnis modern.'
+          },
+          {
+            id: 'maj_tkj',
+            code: 'TKJ',
+            name: 'Teknik Komputer Jaringan',
+            description: 'Program keahlian administrasi jaringan, perangkat keras komputer, dan keamanan siber.'
+          }
+        ],
+        mappings: [
+          {
+            id: mappingId,
+            name: 'MPLB - Standar 2026',
+            jurusan: 'MPLB',
+            isDefault: true,
+            aspects: [
+              { id: 'asp_1', title: 'DISIPLIN WAKTU', active: true, isGroup: false, children: [] },
+              { id: 'asp_2', title: 'KEMAJUAN KERJA DAN MOTIVASI', active: true, isGroup: false, children: [] },
+              { id: 'asp_3', title: 'KUALITAS KERJA', active: true, isGroup: false, children: [] },
+              { id: 'asp_4', title: 'INISIATIF DAN KREATIFITAS', active: true, isGroup: false, children: [] },
+              { id: 'asp_5', title: 'PERILAKU', active: true, isGroup: false, children: [] },
+              {
+                id: 'asp_6',
+                title: 'KEMAMPUAN DAN KETRAMPILAN KERJA',
+                active: true,
+                isGroup: true,
+                children: [
+                  { id: 'asp_6_1', title: 'Pengelolaan dokumen dalam sistem kearsipan', active: true },
+                  { id: 'asp_6_2', title: 'Penggunaan aplikasi/teknologi perkantoran', active: true },
+                  { id: 'asp_6_3', title: 'Mengoperasikan peralatan kantor', active: true },
+                  { id: 'asp_6_4', title: 'Menjalankan alur kerja administrasi', active: true },
+                  { id: 'asp_6_5', title: 'Menerapkan K3LH perkantoran', active: true },
+                ]
+              }
+            ]
+          },
+          {
+            id: 'map_tsm_2026',
+            name: 'TSM - Standar 2026',
+            jurusan: 'TSM',
+            isDefault: false,
+            aspects: [
+              { id: 'tsm_1', title: 'DISIPLIN WAKTU', active: true, isGroup: false, children: [] },
+              { id: 'tsm_2', title: 'KUALITAS KERJA', active: true, isGroup: false, children: [] },
+              { id: 'tsm_3', title: 'INISIATIF DAN KREATIFITAS', active: true, isGroup: false, children: [] },
+              { id: 'tsm_4', title: 'PERILAKU', active: true, isGroup: false, children: [] },
+              {
+                id: 'tsm_5',
+                title: 'KEMAMPUAN DAN KETRAMPILAN TEKNIK',
+                active: true,
+                isGroup: true,
+                children: [
+                  { id: 'tsm_5_1', title: 'Perawatan & servis berkala mesin sepeda motor', active: true },
+                  { id: 'tsm_5_2', title: 'Perbaikan sistem kelistrikan & injeksi', active: true },
+                  { id: 'tsm_5_3', title: 'Perawatan sasis, rem, dan suspensi', active: true },
+                  { id: 'tsm_5_4', title: 'Penerapan K3LH bengkel otomotif', active: true },
+                ]
+              }
+            ]
+          },
+          {
+            id: 'map_tkj_2026',
+            name: 'TKJ - Standar 2026',
+            jurusan: 'TKJ',
+            isDefault: false,
+            aspects: [
+              { id: 'tkj_1', title: 'DISIPLIN WAKTU', active: true, isGroup: false, children: [] },
+              { id: 'tkj_2', title: 'KUALITAS KERJA', active: true, isGroup: false, children: [] },
+              { id: 'tkj_3', title: 'INISIATIF DAN KREATIFITAS', active: true, isGroup: false, children: [] },
+              { id: 'tkj_4', title: 'PERILAKU', active: true, isGroup: false, children: [] },
+              {
+                id: 'tkj_5',
+                title: 'KEMAMPUAN DAN KETRAMPILAN IT',
+                active: true,
+                isGroup: true,
+                children: [
+                  { id: 'tkj_5_1', title: 'Instalasi & konfigurasi jaringan LAN/WLAN', active: true },
+                  { id: 'tkj_5_2', title: 'Perakitan & troubleshooting perangkat keras', active: true },
+                  { id: 'tkj_5_3', title: 'Administrasi sistem operasi & server', active: true },
+                  { id: 'tkj_5_4', title: 'Penerapan K3LH laboratorium komputer', active: true },
+                ]
+              }
+            ]
+          }
+        ],
+        dudis: [
+          {
+            id: 'dudi_stkip',
+            name: 'STKIP PGRI Pacitan',
+            address: 'Jl. Cut Nyak Dien No. 4A, Ploso, Pacitan',
+            city: 'Pacitan',
+            signerTitle: 'Pimpinan',
+            signerName: 'BAKTI SUTOPO, S.S, M.A',
+            signerNip: '',
+            startDate: '2026-07-01',
+            endDate: '2026-12-31',
+            issueDate: '2026-12-31',
+            mappingId: mappingId,
+            signatureImg: '',
+            signatureSize: 64,
+            stampImg: '',
+            stampSize: 78,
+          },
+          {
+            id: 'dudi_disdik',
+            name: 'Dinas Pendidikan Kab. Pacitan',
+            address: 'Jl. Dewi Sartika No. 16, Pacitan',
+            city: 'Pacitan',
+            signerTitle: 'Kepala Sub Bagian Umum',
+            signerName: 'HENDRA KURNIAWAN, S.Sos, M.M',
+            signerNip: 'NIP. 19780412 200501 1 008',
+            startDate: '2026-07-01',
+            endDate: '2026-12-31',
+            issueDate: '2026-12-31',
+            mappingId: mappingId,
+            signatureImg: '',
+            signatureSize: 64,
+            stampImg: '',
+            stampSize: 78,
+          }
+        ],
+        students: [
+          {
+            id: 'stu_irene',
+            nis: '2401001',
+            name: 'IRENE CHELSY OLIVIA',
+            className: 'XII MPLB 1',
+            jurusan: 'MPLB',
+            school: 'SMK PGRI 1 Pacitan',
+            certNumber: '001/PKL/MPLB/XII/2026',
+            dudiId: 'dudi_stkip',
+            mappingId: mappingId,
+            startDateOverride: '',
+            endDateOverride: '',
+            issueDateOverride: '',
+            resultOverride: 'AUTO',
+            scores: {
+              asp_1: 86,
+              asp_2: 85,
+              asp_3: 84,
+              asp_4: 83,
+              asp_5: 88,
+              asp_6_1: 86,
+              asp_6_2: 87,
+              asp_6_3: 84,
+              asp_6_4: 85,
+              asp_6_5: 88,
+            }
+          },
+          {
+            id: 'stu_naya',
+            nis: '2401002',
+            name: 'NAYA PUTRI RAHMAWATI',
+            className: 'XII MPLB 1',
+            jurusan: 'MPLB',
+            school: 'SMK PGRI 1 Pacitan',
+            certNumber: '002/PKL/MPLB/XII/2026',
+            dudiId: 'dudi_stkip',
+            mappingId: mappingId,
+            startDateOverride: '',
+            endDateOverride: '',
+            issueDateOverride: '',
+            resultOverride: 'AUTO',
+            scores: {
+              asp_1: 92,
+              asp_2: 91,
+              asp_3: 90,
+              asp_4: 93,
+              asp_5: 94,
+              asp_6_1: 91,
+              asp_6_2: 92,
+              asp_6_3: 90,
+              asp_6_4: 91,
+              asp_6_5: 93,
+            }
+          },
+          {
+            id: 'stu_dimas',
+            nis: '2401003',
+            name: 'DIMAS ARYA PRATAMA',
+            className: 'XII MPLB 2',
+            jurusan: 'MPLB',
+            school: 'SMK PGRI 1 Pacitan',
+            certNumber: '003/PKL/MPLB/XII/2026',
+            dudiId: 'dudi_disdik',
+            mappingId: mappingId,
+            startDateOverride: '',
+            endDateOverride: '',
+            issueDateOverride: '',
+            resultOverride: 'AUTO',
+            scores: {
+              asp_1: 82,
+              asp_2: 84,
+              asp_3: 83,
+              asp_4: 81,
+              asp_5: 86,
+              asp_6_1: 84,
+              asp_6_2: 85,
+              asp_6_3: 82,
+              asp_6_4: 83,
+              asp_6_5: 85,
+            }
+          }
+        ]
+      };
+    }
+
+    // =========================================================================
+    // 3. STATE APLIKASI & FIREBASE FIRESTORE
+    // =========================================================================
+    let state = createSeedState();
+    let db = null;
+    let auth = null;
+    let user = null;
+    let saveTimer = null;
+    const appId = typeof __app_id !== 'undefined' && __app_id ? __app_id : 'sertifikat-pkl-2026';
+
+    function updateDbStatus(mode, label) {
+      const dot = document.getElementById('db-status-dot');
+      const text = document.getElementById('db-status-text');
+      if (text) text.textContent = label;
+      if (!dot) return;
+      dot.className = 'w-2 h-2 rounded-full ' + (
+        mode === 'online' ? 'bg-emerald-400' :
+        mode === 'saving' ? 'bg-sky-400 animate-pulse' :
+        'bg-amber-400'
+      );
+    }
+
+    const ui = {
+      activeTab: 'preview',
+      selectedStudentId: 'stu_irene',
+      previewMode: 'both', // 'front' | 'back' | 'both'
+      zoom: 0.72,
+      searchStudent: '',
+      filterDudi: '',
+      filterClass: '',
+      filterJurusan: '',
+      selectedIds: new Set(['stu_irene', 'stu_naya', 'stu_dimas']),
+      activeMappingId: 'map_mplb_2026',
+      mappingMajor: 'MPLB',
+      designSide: 'front',
+      designMajor: 'MPLB',
+    };
+
+    function ensureMajorsState() {
+      if (!Array.isArray(state.majors) || !state.majors.length) {
+        state.majors = createSeedState().majors;
+      }
+      if (!state.mappingByMajor || typeof state.mappingByMajor !== 'object') {
+        state.mappingByMajor = {};
+      }
+      state.majors.forEach((m) => {
+        const code = String(m.code || '').toUpperCase();
+        if (!code) return;
+        const existingMapId = state.mappingByMajor[code];
+        const validMap = state.mappings?.find(mp => mp.id === existingMapId);
+        if (!validMap) {
+          const matched = state.mappings?.find(mp => String(mp.jurusan || '').toUpperCase() === code)
+            || state.mappings?.[0];
+          if (matched) state.mappingByMajor[code] = matched.id;
+        }
+      });
+      if (!state.majors.some(m => m.code === ui.mappingMajor)) {
+        ui.mappingMajor = state.majors[0]?.code || 'MPLB';
+      }
+      if (!state.designByMajor || typeof state.designByMajor !== 'object') {
+        state.designByMajor = {};
+      }
+      state.majors.forEach((m, idx) => {
+        if (!state.designByMajor[m.code]) {
+          const base = createDefaultDesign();
+          if (idx === 0 && m.code === 'TSM') {
+            base.front.preset = 'maroon_gold';
+            base.front.primaryColor = '#6b0f1a';
+            base.front.secondaryColor = '#D4AF37';
+            base.back.primaryColor = '#6b0f1a';
+            base.back.secondaryColor = '#D4AF37';
+          } else if (m.code === 'TKJ') {
+            base.front.preset = 'emerald_gold';
+            base.front.primaryColor = '#064e3b';
+            base.front.secondaryColor = '#D4AF37';
+            base.back.primaryColor = '#064e3b';
+            base.back.secondaryColor = '#D4AF37';
+          }
+          state.designByMajor[m.code] = {
+            front: { ...base.front },
+            back: { ...base.back },
+          };
+        }
+      });
+      if (!state.designByMajor[ui.designMajor]) {
+        ui.designMajor = state.majors[0]?.code || 'MPLB';
+      }
+    }
+
+    function getDesignForJurusan(jurusanCode) {
+      ensureMajorsState();
+      const code = String(jurusanCode || state.design.defaultJurusan || 'MPLB').toUpperCase();
+      const majorCfg = state.designByMajor[code];
+      return {
+        ...state.design,
+        front: { ...state.design.front, ...(majorCfg?.front || {}) },
+        back: { ...state.design.back, ...(majorCfg?.back || {}) },
+      };
+    }
+
+    function getMajorByCode(code) {
+      ensureMajorsState();
+      return state.majors.find(m => m.code.toUpperCase() === String(code || '').toUpperCase());
+    }
+
+    async function initFirebaseAndLoad() {
+      try {
+        if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+          const firebaseConfig = JSON.parse(__firebase_config);
+          const app = initializeApp(firebaseConfig);
+          db = getFirestore(app);
+          auth = getAuth(app);
+
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            await signInWithCustomToken(auth, __initial_auth_token);
+          } else {
+            await signInAnonymously(auth);
+          }
+          user = auth.currentUser;
+
+          if (user) {
+            const ref = doc(db, 'artifacts', appId, 'users', user.uid, 'pkl_app', 'main_state');
+            const snap = await getDoc(ref);
+            if (snap.exists()) {
+              const loaded = snap.data();
+              if (loaded && loaded.payload) {
+                state = JSON.parse(loaded.payload);
+                if (!state.students?.length) state = createSeedState();
+                ensureMajorsState();
+                ui.selectedStudentId = state.students[0]?.id || '';
+                ui.activeMappingId = state.mappings[0]?.id || '';
+                ui.selectedIds = new Set(state.students.map(s => s.id));
+              }
+            } else {
+              await persistStateImmediate();
+            }
+            updateDbStatus('online', 'Tersimpan di Cloud');
+          }
+        } else {
+          updateDbStatus('local', 'Mode Sesi Aktif');
+        }
+      } catch (err) {
+        console.warn('Firestore init fallback:', err);
+        updateDbStatus('local', 'Mode Sesi Aktif');
+      }
+      render();
+    }
+
+    function scheduleSave() {
+      if (!db || !user) return;
+      updateDbStatus('saving', 'Menyimpan...');
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => {
+        persistStateImmediate();
+      }, 600);
+    }
+
+    async function persistStateImmediate() {
+      if (!db || !user) return;
+      try {
+        const ref = doc(db, 'artifacts', appId, 'users', user.uid, 'pkl_app', 'main_state');
+        await setDoc(ref, {
+          updatedAt: Date.now(),
+          payload: JSON.stringify(state)
+        });
+        updateDbStatus('online', 'Tersimpan di Cloud');
+      } catch (err) {
+        console.error('Gagal simpan ke Firestore:', err);
+        updateDbStatus('local', 'Gagal sync cloud');
+      }
+    }
+
+    // =========================================================================
+    // 4. LOGIKA PERHITUNGAN NILAI, PREDIKAT & RESOLUSI DATA
+    // =========================================================================
+    function getGradeInfo(score) {
+      const n = Number(score);
+      if (isNaN(n)) return { grade: '-', label: '-' };
+      const sorted = [...(state.design.grades || [])].sort((a, b) => b.min - a.min);
+      for (const g of sorted) {
+        if (n >= Number(g.min) && n <= Number(g.max)) {
+          return { grade: g.grade, label: g.label };
+        }
+      }
+      if (n >= 90) return { grade: 'A', label: 'SANGAT BAIK' };
+      if (n >= 80) return { grade: 'B', label: 'BAIK' };
+      if (n >= 70) return { grade: 'C', label: 'CUKUP' };
+      return { grade: 'D', label: 'KURANG' };
+    }
+
+    function getStudentResolved(student) {
+      ensureMajorsState();
+      const dudi = state.dudis.find(d => d.id === student.dudiId) || state.dudis[0] || {
+        name: '-', city: 'Pacitan', signerTitle: 'Pimpinan', signerName: '-', startDate: '', endDate: '', issueDate: ''
+      };
+      const majorCode = String(student.jurusan || state.design.defaultJurusan || 'MPLB').toUpperCase();
+      const majorMappingId = state.mappingByMajor?.[majorCode];
+      const mappingId = student.mappingId || majorMappingId || dudi.mappingId || state.mappings[0]?.id;
+      const mapping = state.mappings.find(m => m.id === mappingId)
+        || state.mappings.find(m => String(m.jurusan || '').toUpperCase() === majorCode)
+        || state.mappings[0];
+
+      const startDate = student.startDateOverride || dudi.startDate || '';
+      const endDate = student.endDateOverride || dudi.endDate || '';
+      const issueDate = student.issueDateOverride || dudi.issueDate || endDate || '';
+
+      // Hitung nilai dari aspek aktif
+      const scoreValues = [];
+      if (mapping) {
+        for (const asp of mapping.aspects) {
+          if (!asp.active) continue;
+          if (asp.isGroup && asp.children?.length) {
+            for (const sub of asp.children) {
+              if (!sub.active) continue;
+              const val = Number(student.scores?.[sub.id]);
+              if (!isNaN(val) && student.scores?.[sub.id] !== '' && student.scores?.[sub.id] !== undefined) {
+                scoreValues.push(val);
+              }
+            }
+          } else {
+            const val = Number(student.scores?.[asp.id]);
+            if (!isNaN(val) && student.scores?.[asp.id] !== '' && student.scores?.[asp.id] !== undefined) {
+              scoreValues.push(val);
+            }
+          }
+        }
+      }
+      const total = scoreValues.reduce((a, b) => a + b, 0);
+      const avg = scoreValues.length ? total / scoreValues.length : 0;
+      const avgRounded = Math.round(avg * 100) / 100;
+      const gradeInfo = getGradeInfo(Math.round(avg));
+      const resultText = (student.resultOverride && student.resultOverride !== 'AUTO')
+        ? student.resultOverride
+        : gradeInfo.label;
+
+      return { dudi, mapping, startDate, endDate, issueDate, total, avg, avgRounded, count: scoreValues.length, gradeInfo, resultText };
+    }
+
+    function generateCertNumber(indexNumber = 1, jurusan = 'MPLB', dateStr = '2026-12-31') {
+      const pattern = state.design.certNoPattern || '{no}/PKL/{jurusan}/{bulan_romawi}/{tahun}';
+      const d = dateStr ? dateStr.split('-') : ['2026', '12', '31'];
+      const tahun = d[0] || '2026';
+      const bulanIdx = Math.max(0, Math.min(11, (parseInt(d[1] || '12', 10) - 1)));
+      const no = String(indexNumber).padStart(3, '0');
+      return pattern
+        .replace('{no}', no)
+        .replace('{jurusan}', jurusan || 'MPLB')
+        .replace('{bulan_romawi}', BULAN_ROMAWI[bulanIdx])
+        .replace('{tahun}', tahun);
+    }
+
+    // =========================================================================
+    // 5. GENERATOR BACKGROUND SVG VEKTOR TAJAM & MEDALI
+    // =========================================================================
+    function adjustHex(hex, percent) {
+      if (!hex || !hex.startsWith('#')) return hex;
+      const num = parseInt(hex.slice(1), 16);
+      const amt = Math.round(2.55 * percent);
+      const R = Math.min(255, Math.max(0, (num >> 16) + amt));
+      const G = Math.min(255, Math.max(0, ((num >> 8) & 0x00FF) + amt));
+      const B = Math.min(255, Math.max(0, (num & 0x0000FF) + amt));
+      return '#' + (0x1000000 + R * 0x10000 + G * 0x100 + B).toString(16).slice(1);
+    }
+
+    function getBackgroundSVG(preset, primary, secondary) {
+      const pDark = adjustHex(primary, -15);
+      const pLight = adjustHex(primary, 22);
+      const sLight = adjustHex(secondary, 30);
+      const sDark = adjustHex(secondary, -18);
+
+      if (preset === 'plain') {
+        return `<svg viewBox="0 0 1122 794" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg"><rect width="1122" height="794" fill="#ffffff"/></svg>`;
+      }
+
+      if (preset === 'royal_navy_ribbon') {
+        return `
+        <svg viewBox="0 0 1122 794" width="100%" height="100%" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="rnr_p" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${pDark}"/><stop offset="100%" stop-color="${pLight}"/></linearGradient>
+            <linearGradient id="rnr_g" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="${sDark}"/><stop offset="50%" stop-color="${sLight}"/><stop offset="100%" stop-color="${secondary}"/></linearGradient>
+          </defs>
+          <rect width="1122" height="794" fill="#fcfbf7"/>
+          <rect x="34" y="34" width="1054" height="726" fill="none" stroke="url(#rnr_g)" stroke-width="5"/>
+          <rect x="46" y="46" width="1030" height="702" fill="none" stroke="url(#rnr_p)" stroke-width="1.5"/>
+          <path d="M0,0 L260,0 L0,260 Z" fill="url(#rnr_p)"/>
+          <path d="M1122,0 L862,0 L1122,260 Z" fill="url(#rnr_p)"/>
+          <path d="M0,794 L260,794 L0,534 Z" fill="url(#rnr_p)"/>
+          <path d="M1122,794 L862,794 L1122,534 Z" fill="url(#rnr_p)"/>
+          <path d="M0,235 L235,0 L265,0 L0,265 Z" fill="url(#rnr_g)"/>
+          <path d="M1122,235 L887,0 L857,0 L1122,265 Z" fill="url(#rnr_g)"/>
+        </svg>`;
+      }
+
+      if (preset === 'gold_luxury_frame') {
+        return `
+        <svg viewBox="0 0 1122 794" width="100%" height="100%" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="glf_g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${sDark}"/><stop offset="35%" stop-color="${sLight}"/><stop offset="70%" stop-color="${secondary}"/><stop offset="100%" stop-color="${sDark}"/></linearGradient>
+          </defs>
+          <rect width="1122" height="794" fill="#fffdf7"/>
+          <rect x="26" y="26" width="1070" height="742" fill="none" stroke="url(#glf_g)" stroke-width="8"/>
+          <rect x="44" y="44" width="1034" height="706" fill="none" stroke="${primary}" stroke-width="2"/>
+          <circle cx="44" cy="44" r="14" fill="url(#glf_g)"/>
+          <circle cx="1078" cy="44" r="14" fill="url(#glf_g)"/>
+          <circle cx="44" cy="750" r="14" fill="url(#glf_g)"/>
+          <circle cx="1078" cy="750" r="14" fill="url(#glf_g)"/>
+        </svg>`;
+      }
+
+      if (preset === 'modern_diagonal') {
+        return `
+        <svg viewBox="0 0 1122 794" width="100%" height="100%" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+          <rect width="1122" height="794" fill="#ffffff"/>
+          <polygon points="0,0 410,0 130,794 0,794" fill="${primary}" opacity="0.95"/>
+          <polygon points="410,0 455,0 175,794 130,794" fill="${secondary}"/>
+          <polygon points="1122,0 1122,220 820,0" fill="${secondary}" opacity="0.35"/>
+          <polygon points="1122,560 1122,794 640,794" fill="${pLight}" opacity="0.14"/>
+        </svg>`;
+      }
+
+      if (preset === 'wave_aurora') {
+        return `
+        <svg viewBox="0 0 1122 794" width="100%" height="100%" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="wa_grad" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="${primary}"/>
+              <stop offset="55%" stop-color="${pLight}"/>
+              <stop offset="100%" stop-color="${secondary}"/>
+            </linearGradient>
+          </defs>
+          <rect width="1122" height="794" fill="#ffffff"/>
+          <path d="M0,0 L1122,0 L1122,125 C840,210 560,30 240,145 C120,188 55,165 0,115 Z" fill="url(#wa_grad)" opacity="0.92"/>
+          <path d="M0,695 C260,610 540,785 880,665 C1000,625 1065,650 1122,690 L1122,794 L0,794 Z" fill="url(#wa_grad)" opacity="0.92"/>
+          <path d="M0,130 C160,180 340,140 520,90" fill="none" stroke="${secondary}" stroke-width="5" opacity="0.8"/>
+          <path d="M600,705 C780,660 960,690 1122,740" fill="none" stroke="${secondary}" stroke-width="5" opacity="0.8"/>
+        </svg>`;
+      }
+
+      if (preset === 'corporate_tech') {
+        return `
+        <svg viewBox="0 0 1122 794" width="100%" height="100%" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <pattern id="ct_grid" width="36" height="36" patternUnits="userSpaceOnUse">
+              <path d="M 36 0 L 0 0 0 36" fill="none" stroke="${primary}" stroke-opacity="0.06" stroke-width="1"/>
+            </pattern>
+          </defs>
+          <rect width="1122" height="794" fill="#f8fafc"/>
+          <rect width="1122" height="794" fill="url(#ct_grid)"/>
+          <rect x="0" y="0" width="1122" height="22" fill="${primary}"/>
+          <rect x="0" y="22" width="1122" height="6" fill="${secondary}"/>
+          <rect x="0" y="766" width="1122" height="28" fill="${primary}"/>
+          <rect x="0" y="760" width="1122" height="6" fill="${secondary}"/>
+          <rect x="0" y="0" width="20" height="794" fill="${pLight}" opacity="0.85"/>
+        </svg>`;
+      }
+
+      if (preset === 'batik_classic') {
+        return `
+        <svg viewBox="0 0 1122 794" width="100%" height="100%" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <pattern id="bc_pat" width="64" height="64" patternUnits="userSpaceOnUse">
+              <circle cx="32" cy="32" r="22" fill="none" stroke="${secondary}" stroke-opacity="0.16" stroke-width="1.2"/>
+              <circle cx="32" cy="32" r="10" fill="none" stroke="${primary}" stroke-opacity="0.12" stroke-width="1"/>
+              <circle cx="0" cy="0" r="8" fill="none" stroke="${secondary}" stroke-opacity="0.16" stroke-width="1"/>
+              <circle cx="64" cy="0" r="8" fill="none" stroke="${secondary}" stroke-opacity="0.16" stroke-width="1"/>
+              <circle cx="0" cy="64" r="8" fill="none" stroke="${secondary}" stroke-opacity="0.16" stroke-width="1"/>
+              <circle cx="64" cy="64" r="8" fill="none" stroke="${secondary}" stroke-opacity="0.16" stroke-width="1"/>
+            </pattern>
+          </defs>
+          <rect width="1122" height="794" fill="#fffaf0"/>
+          <rect x="24" y="24" width="1074" height="746" fill="url(#bc_pat)" stroke="${primary}" stroke-width="3"/>
+          <rect x="38" y="38" width="1046" height="718" fill="#ffffff" fill-opacity="0.84" stroke="${secondary}" stroke-width="2"/>
+        </svg>`;
+      }
+
+      if (preset === 'imperial_crimson') {
+        return `
+        <svg viewBox="0 0 1122 794" width="100%" height="100%" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+          <rect width="1122" height="794" fill="#fff9f9"/>
+          <path d="M0,0 L1122,0 L1122,110 Q561,210 0,110 Z" fill="#7f1d1d"/>
+          <path d="M0,110 Q561,210 1122,110 L1122,126 Q561,226 0,126 Z" fill="${secondary}"/>
+          <path d="M0,794 L1122,794 L1122,690 Q561,605 0,690 Z" fill="#7f1d1d"/>
+          <path d="M0,690 Q561,605 1122,690 L1122,674 Q561,589 0,674 Z" fill="${secondary}"/>
+          <rect x="36" y="36" width="1050" height="722" fill="none" stroke="${secondary}" stroke-width="1.5" opacity="0.7"/>
+        </svg>`;
+      }
+
+      if (preset === 'emerald_crest') {
+        return `
+        <svg viewBox="0 0 1122 794" width="100%" height="100%" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+          <rect width="1122" height="794" fill="#f7fdf9"/>
+          <path d="M0,0 L340,0 C240,140 130,220 0,290 Z" fill="#065f46"/>
+          <path d="M1122,794 L782,794 C882,654 992,574 1122,504 Z" fill="#065f46"/>
+          <path d="M0,290 C130,220 240,140 340,0 L358,0 C255,152 142,235 0,308 Z" fill="${secondary}"/>
+          <path d="M1122,504 C992,574 882,654 782,794 L764,794 C867,642 980,559 1122,486 Z" fill="${secondary}"/>
+          <rect x="32" y="32" width="1058" height="730" fill="none" stroke="#065f46" stroke-opacity="0.25" stroke-width="2"/>
+        </svg>`;
+      }
+
+      if (preset === 'header_band_clean') {
+        return `
+        <svg viewBox="0 0 1122 794" width="100%" height="100%" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+          <rect width="1122" height="794" fill="#ffffff"/>
+          <rect x="0" y="0" width="1122" height="68" fill="${primary}"/>
+          <rect x="0" y="68" width="1122" height="8" fill="${secondary}"/>
+          <rect x="0" y="742" width="1122" height="52" fill="${pDark}"/>
+          <rect x="0" y="736" width="1122" height="6" fill="${secondary}"/>
+          <rect x="28" y="92" width="1066" height="628" fill="none" stroke="#cbd5e1" stroke-width="1.5"/>
+        </svg>`;
+      }
+
+      if (preset === 'mplb_front' || preset === 'emerald_gold' || preset === 'maroon_gold') {
+        const p = preset === 'emerald_gold' ? '#064e3b' : preset === 'maroon_gold' ? '#6b0f1a' : primary;
+        const p2 = preset === 'emerald_gold' ? '#047857' : preset === 'maroon_gold' ? '#9b1c2e' : pLight;
+        const g1 = sLight;
+        const g2 = secondary;
+        const g3 = sDark;
+        return `
+        <svg viewBox="0 0 1122 794" width="100%" height="100%" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="nf1_${preset}" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="${p}" />
+              <stop offset="100%" stop-color="${p2}" />
+            </linearGradient>
+            <linearGradient id="gf1_${preset}" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="${g3}" />
+              <stop offset="45%" stop-color="${g1}" />
+              <stop offset="100%" stop-color="${g2}" />
+            </linearGradient>
+          </defs>
+          <rect width="1122" height="794" fill="#ffffff"/>
+          <!-- Bingkai tipis elegan -->
+          <rect x="28" y="28" width="1066" height="738" fill="none" stroke="#e2e8f0" stroke-width="1"/>
+          <!-- Sudut Kanan Atas: Gelombang Navy & Emas -->
+          <path d="M680,0 L1122,0 L1122,340 C1050,180 910,75 680,0 Z" fill="url(#nf1_${preset})"/>
+          <path d="M645,0 C875,78 1030,192 1122,365 L1122,395 C1018,215 855,92 612,0 Z" fill="url(#gf1_${preset})"/>
+          <!-- Garis halus perak/biru kanan atas -->
+          <path d="M480,0 C620,120 750,80 900,0" fill="none" stroke="${p}" stroke-opacity="0.18" stroke-width="1.2"/>
+          <path d="M510,0 C650,135 780,90 930,0" fill="none" stroke="${p}" stroke-opacity="0.15" stroke-width="1"/>
+          <path d="M540,0 C680,150 810,100 960,0" fill="none" stroke="${p}" stroke-opacity="0.12" stroke-width="1"/>
+          <path d="M570,0 C710,165 840,110 990,0" fill="none" stroke="${p}" stroke-opacity="0.10" stroke-width="0.9"/>
+          <!-- Sudut Kiri Bawah: Gelombang Navy & Emas -->
+          <path d="M0,445 C80,625 230,728 455,794 L0,794 Z" fill="url(#nf1_${preset})"/>
+          <path d="M0,415 C95,605 255,715 495,794 L465,794 C230,722 80,620 0,440 Z" fill="url(#gf1_${preset})"/>
+          <!-- Garis halus perak kiri bawah -->
+          <path d="M0,560 C160,640 240,740 360,794" fill="none" stroke="#ffffff" stroke-opacity="0.35" stroke-width="1.1"/>
+          <path d="M0,585 C140,660 220,750 330,794" fill="none" stroke="#ffffff" stroke-opacity="0.3" stroke-width="1"/>
+          <path d="M0,610 C120,680 200,760 300,794" fill="none" stroke="#ffffff" stroke-opacity="0.25" stroke-width="0.9"/>
+          <path d="M180,794 C310,700 460,720 620,794" fill="none" stroke="${p}" stroke-opacity="0.14" stroke-width="1.1"/>
+          <path d="M210,794 C330,715 470,735 645,794" fill="none" stroke="${p}" stroke-opacity="0.10" stroke-width="1"/>
+        </svg>`;
+      }
+
+      if (preset === 'geometric_slate') {
+        return `
+        <svg viewBox="0 0 1122 794" width="100%" height="100%" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+          <rect width="1122" height="794" fill="#ffffff"/>
+          <rect x="22" y="22" width="1078" height="750" fill="none" stroke="${primary}" stroke-width="2.5"/>
+          <rect x="30" y="30" width="1062" height="734" fill="none" stroke="${secondary}" stroke-width="1.5"/>
+          <polygon points="0,0 180,0 0,180" fill="${primary}" opacity="0.9"/>
+          <polygon points="0,0 140,0 0,140" fill="${secondary}" opacity="0.25"/>
+          <polygon points="1122,794 942,794 1122,614" fill="${primary}" opacity="0.9"/>
+          <polygon points="1122,794 982,794 1122,654" fill="${secondary}" opacity="0.25"/>
+        </svg>`;
+      }
+
+      // Default Transkrip MPLB (Gelombang Atas & Bawah)
+      return `
+      <svg viewBox="0 0 1122 794" width="100%" height="100%" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="nb1" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="${pDark}" />
+            <stop offset="50%" stop-color="${primary}" />
+            <stop offset="100%" stop-color="${pLight}" />
+          </linearGradient>
+          <linearGradient id="gb1" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="${sDark}" />
+            <stop offset="35%" stop-color="${sLight}" />
+            <stop offset="70%" stop-color="${secondary}" />
+            <stop offset="100%" stop-color="${sLight}" />
+          </linearGradient>
+        </defs>
+        <rect width="1122" height="794" fill="#ffffff"/>
+        <!-- Tepi Atas: Gelombang Navy & Emas -->
+        <path d="M0,0 L1122,0 L1122,95 C920,25 710,0 500,52 C320,96 150,82 0,32 Z" fill="url(#nb1)"/>
+        <path d="M0,155 C60,40 165,0 295,0 L245,0 C115,0 32,52 0,185 Z" fill="url(#gb1)"/>
+        <path d="M235,0 C360,82 520,76 680,35 C850,-8 1005,22 1122,115 L1122,130 C995,38 840,8 665,52 C505,92 348,98 215,0 Z" fill="url(#gb1)"/>
+        <!-- Tepi Bawah: Gelombang Navy & Emas -->
+        <path d="M0,665 C140,735 300,775 490,794 L0,794 Z" fill="url(#nb1)"/>
+        <path d="M510,794 C710,745 890,750 1122,794 Z" fill="url(#nb1)"/>
+        <path d="M0,615 C145,735 330,775 560,794 L490,794 C280,772 118,728 0,645 Z" fill="url(#gb1)"/>
+        <path d="M770,794 C915,775 1030,742 1122,685 L1122,728 C1040,765 940,786 850,794 Z" fill="url(#gb1)"/>
+      </svg>`;
+    }
+
+    function getBadgeSVG(type = 'smk', primary = '#062E5C', secondary = '#D4AF37') {
+      const sLight = adjustHex(secondary, 35);
+      const sDark = adjustHex(secondary, -20);
+      // Segi bergerigi medali
+      const pts = [];
+      const cx = 60, cy = 54, rOut = 44, rIn = 38, spikes = 24;
+      for (let i = 0; i < spikes * 2; i++) {
+        const angle = (Math.PI * i) / spikes;
+        const r = i % 2 === 0 ? rOut : rIn;
+        pts.push(`${(cx + r * Math.cos(angle)).toFixed(1)},${(cy + r * Math.sin(angle)).toFixed(1)}`);
+      }
+      const textInside = type === 'smk' ? `
+        <circle cx="60" cy="54" r="31" fill="#ffffff" stroke="${primary}" stroke-width="2"/>
+        <text x="60" y="50" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-weight="900" font-size="14" fill="${primary}">SMK</text>
+        <text x="60" y="61" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-weight="800" font-size="7.5" fill="#d97706">BISA-HEBAT</text>
+        <text x="60" y="69" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-weight="600" font-size="3.6" fill="#334155">SIAP KERJA • SANTUN • MANDIRI</text>
+      ` : `
+        <circle cx="60" cy="54" r="30" fill="url(#medIn)" stroke="${sDark}" stroke-width="1.5"/>
+      `;
+
+      return `
+      <svg viewBox="0 0 120 135" class="w-full h-full drop-shadow-md" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="medGold" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="${sLight}"/>
+            <stop offset="50%" stop-color="${secondary}"/>
+            <stop offset="100%" stop-color="${sDark}"/>
+          </linearGradient>
+          <radialGradient id="medIn" cx="40%" cy="35%" r="65%">
+            <stop offset="0%" stop-color="#fffbeb"/>
+            <stop offset="55%" stop-color="${sLight}"/>
+            <stop offset="100%" stop-color="${sDark}"/>
+          </radialGradient>
+        </defs>
+        <!-- Pita Navy -->
+        <polygon points="44,82 28,128 44,119 52,130 60,86" fill="${primary}" stroke="${sLight}" stroke-width="1"/>
+        <polygon points="76,82 92,128 76,119 68,130 60,86" fill="${primary}" stroke="${sLight}" stroke-width="1"/>
+        <!-- Medali Bergerigi -->
+        <polygon points="${pts.join(' ')}" fill="url(#medGold)" stroke="${sDark}" stroke-width="1"/>
+        ${textInside}
+      </svg>`;
+    }
+
+    function getCornerClass(pos) {
+      if (pos === 'top-right') return 'top-6 right-8';
+      if (pos === 'bottom-left') return 'bottom-6 left-8';
+      if (pos === 'bottom-right') return 'bottom-6 right-8';
+      return 'top-6 left-8';
+    }
+
+    // =========================================================================
+    // 6. RENDER HALAMAN SERTIFIKAT (DEPAN & TRANSKRIP)
+    // =========================================================================
+    function renderFrontPageHTML(student, designOverride = null) {
+      const cfg = designOverride || getDesignForJurusan(student.jurusan);
+      const f = cfg.front;
+      const res = getStudentResolved(student);
+      const bgStyle = `opacity:${(f.bgOpacity ?? 100) / 100}; filter:brightness(${(f.bgBrightness ?? 100)}%); object-fit:${f.bgFit || 'cover'};`;
+      const bgHtml = f.customBg
+        ? `<img src="${f.customBg}" class="w-full h-full" style="${bgStyle}" alt="bg-depan"/>`
+        : `<div class="w-full h-full" style="opacity:${(f.bgOpacity ?? 100) / 100}; filter:brightness(${(f.bgBrightness ?? 100)}%);">${getBackgroundSVG(f.preset, f.primaryColor, f.secondaryColor)}</div>`;
+
+      const badgeHtml = f.showBadge ? `
+        <div class="absolute ${getCornerClass(f.badgePosition)} w-[96px] h-[108px] z-20 pointer-events-none flex items-center justify-center">
+          ${f.customLogo ? `<img src="${f.customLogo}" class="max-w-full max-h-full object-contain drop-shadow" alt="logo"/>` : getBadgeSVG('smk', f.primaryColor, f.secondaryColor)}
+        </div>` : '';
+
+      const titleFontClass = f.titleFont === 'cinzel' ? 'font-cinzel font-bold tracking-wider'
+        : f.titleFont === 'serif' ? 'font-serif font-bold italic'
+        : f.titleFont === 'brush' ? 'font-brush'
+        : 'font-script';
+
+      const sigBlock = `
+        <div class="text-center min-w-[230px]" style="color:${f.textColor};">
+          <div class="text-[12pt] leading-snug">${escapeHtml(res.dudi.city || 'Pacitan')}, ${escapeHtml(formatTanggalIndo(res.issueDate))}</div>
+          <div class="text-[12pt] leading-snug mb-1">${escapeHtml(res.dudi.signerTitle || 'Pimpinan')}</div>
+          <div class="relative h-[66px] flex items-center justify-center my-0.5">
+            ${res.dudi.stampImg ? `<img src="${res.dudi.stampImg}" style="height:${res.dudi.stampSize || 74}px;" class="absolute left-6 opacity-85 object-contain pointer-events-none" alt="stempel"/>` : ''}
+            ${res.dudi.signatureImg ? `<img src="${res.dudi.signatureImg}" style="height:${res.dudi.signatureSize || 62}px;" class="relative z-10 object-contain pointer-events-none" alt="ttd"/>` : ''}
+          </div>
+          <div class="text-[12.5pt] font-bold underline decoration-1 underline-offset-4 uppercase">${escapeHtml(res.dudi.signerName || '-')}</div>
+          ${res.dudi.signerNip ? `<div class="text-[9.5pt] mt-0.5">${escapeHtml(res.dudi.signerNip)}</div>` : ''}
+        </div>
+      `;
+
+      return `
+      <div class="cert-page" data-cert-page="front">
+        <div class="cert-bg-layer">${bgHtml}</div>
+        ${badgeHtml}
+        <div class="cert-content-layer justify-between text-center"
+          style="padding:${Math.max(f.marginTop - 10, 20)}mm ${Math.max(f.marginRight, 34)}mm ${Math.max(f.marginBottom, 28)}mm ${Math.max(f.marginLeft, 34)}mm; color:${f.textColor};">
+          <div class="flex flex-col items-center mx-auto max-w-[82%] mt-1 mb-auto">
+            <h1 class="${titleFontClass} cert-title-shadow leading-none select-none"
+                style="font-size:${f.titleSize}pt; color:${f.primaryColor}; margin-bottom:4px;">
+              Sertifikat
+            </h1>
+            <div class="text-[12pt] font-bold tracking-widest mt-1 mb-5" style="color:${f.primaryColor};">
+              NOMOR : ${escapeHtml(student.certNumber || '-')}
+            </div>
+            <div class="text-[12.5pt] font-semibold mb-1">Diberikan kepada :</div>
+            <div class="font-extrabold uppercase tracking-wide leading-tight my-1 px-4"
+                 style="font-size:${f.nameSize}pt; color:${f.primaryColor}; border-bottom: 2.5px solid ${f.secondaryColor}; padding-bottom: 4px; min-width: 55%;">
+              ${escapeHtml(student.name || '-')}
+            </div>
+            <div class="text-[12pt] font-medium mt-3 leading-relaxed">
+              atas keberhasilannya menyelesaikan program
+            </div>
+            <div class="text-[15.5pt] font-extrabold mt-0.5 mb-2" style="color:${f.primaryColor};">
+              Praktik Kerja Lapangan (PKL)
+            </div>
+            <div class="text-[12pt] leading-relaxed">
+              Yang dilaksanakan mulai tanggal <span class="font-bold">${escapeHtml(formatRentangDepan(res.startDate, res.endDate))}</span>
+            </div>
+            <div class="text-[12pt] leading-relaxed">
+              Di <span class="font-bold">${escapeHtml(res.dudi.name || '-')}</span> dengan hasil <span class="font-extrabold uppercase">${escapeHtml(res.resultText || 'BAIK')}</span>.
+            </div>
+            <div class="text-[11pt] italic text-slate-800 font-medium mt-4">
+              Sertifikat ini diterbitkan sebagai bukti kelulusan program Praktik Kerja Lapangan
+            </div>
+          </div>
+
+          <div class="flex justify-end items-end pr-6 pt-2">
+            ${sigBlock}
+          </div>
+        </div>
+      </div>`;
+    }
+
+    function renderBackPageHTML(student, designOverride = null) {
+      const cfg = designOverride || getDesignForJurusan(student.jurusan);
+      const b = cfg.back;
+      const res = getStudentResolved(student);
+      const bgStyle = `opacity:${(b.bgOpacity ?? 100) / 100}; filter:brightness(${(b.bgBrightness ?? 100)}%); object-fit:${b.bgFit || 'cover'};`;
+      const bgHtml = b.customBg
+        ? `<img src="${b.customBg}" class="w-full h-full" style="${bgStyle}" alt="bg-transkrip"/>`
+        : `<div class="w-full h-full" style="opacity:${(b.bgOpacity ?? 100) / 100}; filter:brightness(${(b.bgBrightness ?? 100)}%);">${getBackgroundSVG(b.preset, b.primaryColor, b.secondaryColor)}</div>`;
+
+      const badgeHtml = b.showBadge ? `
+        <div class="absolute ${getCornerClass(b.badgePosition)} w-[76px] h-[86px] z-20 pointer-events-none flex items-center justify-center">
+          ${b.customLogo ? `<img src="${b.customLogo}" class="max-w-full max-h-full object-contain drop-shadow" alt="logo"/>` : getBadgeSVG('medal', b.primaryColor, b.secondaryColor)}
+        </div>` : '';
+
+      // Susun baris aspek penilaian
+      let rowsHtml = '';
+      let num = 1;
+      const aspects = res.mapping?.aspects || [];
+      const activeCount = aspects.reduce((acc, a) => acc + (a.active ? (a.isGroup ? 1 + a.children.filter(c => c.active).length : 1) : 0), 0);
+      const compactFont = activeCount > 12 ? 'font-size:8.6pt;' : activeCount > 9 ? 'font-size:9.3pt;' : 'font-size:10pt;';
+      const cellPad = activeCount > 12 ? 'padding:2px 6px;' : 'padding:3px 7px;';
+
+      for (const asp of aspects) {
+        if (!asp.active) continue;
+        if (asp.isGroup) {
+          rowsHtml += `
+            <tr>
+              <td class="text-center font-semibold" style="${cellPad}">${num}.</td>
+              <td class="font-semibold" style="${cellPad}">${escapeHtml(asp.title)}</td>
+              <td class="text-center" style="${cellPad}"></td>
+              <td class="text-center" style="${cellPad}"></td>
+            </tr>`;
+          for (const sub of (asp.children || [])) {
+            if (!sub.active) continue;
+            const val = student.scores?.[sub.id];
+            const hasVal = val !== undefined && val !== '' && !isNaN(Number(val));
+            const gi = hasVal ? getGradeInfo(val) : { grade: '-' };
+            rowsHtml += `
+              <tr>
+                <td class="text-center" style="${cellPad}"></td>
+                <td style="${cellPad} padding-left:22px;">${escapeHtml(sub.title)}</td>
+                <td class="text-center font-semibold" style="${cellPad}">${hasVal ? escapeHtml(val) : '-'}</td>
+                <td class="text-center font-bold" style="${cellPad}">${gi.grade}</td>
+              </tr>`;
+          }
+        } else {
+          const val = student.scores?.[asp.id];
+          const hasVal = val !== undefined && val !== '' && !isNaN(Number(val));
+          const gi = hasVal ? getGradeInfo(val) : { grade: '-' };
+          rowsHtml += `
+            <tr>
+              <td class="text-center font-semibold" style="${cellPad}">${num}.</td>
+              <td class="font-semibold" style="${cellPad}">${escapeHtml(asp.title)}</td>
+              <td class="text-center font-semibold" style="${cellPad}">${hasVal ? escapeHtml(val) : '-'}</td>
+              <td class="text-center font-bold" style="${cellPad}">${gi.grade}</td>
+            </tr>`;
+        }
+        num++;
+      }
+
+      const avgGrade = res.count ? getGradeInfo(Math.round(res.avg)).grade : '-';
+      let summaryRows = '';
+      if (cfg.summaryMode === 'jumlah_only' || cfg.summaryMode === 'both') {
+        summaryRows += `
+          <tr class="font-bold bg-slate-50/90">
+            <td colspan="2" class="text-center tracking-wide" style="${cellPad}">JUMLAH</td>
+            <td class="text-center" style="${cellPad}">${res.count ? res.total : '-'}</td>
+            <td class="text-center" style="${cellPad}">${cfg.jumlahPredicateFromAvg ? avgGrade : '-'}</td>
+          </tr>`;
+      }
+      if (cfg.summaryMode === 'rata_only' || cfg.summaryMode === 'both') {
+        summaryRows += `
+          <tr class="font-bold bg-slate-50/90">
+            <td colspan="2" class="text-center tracking-wide" style="${cellPad}">RATA-RATA</td>
+            <td class="text-center" style="${cellPad}">${res.count ? res.avgRounded.toFixed(2) : '-'}</td>
+            <td class="text-center" style="${cellPad}">${avgGrade}</td>
+          </tr>`;
+      }
+
+      const ketRows = (cfg.grades || []).map(g => `
+        <tr>
+          <td class="font-medium">${g.min} s/d ${g.max}</td>
+          <td class="font-bold">${escapeHtml(g.grade)}</td>
+        </tr>`).join('');
+
+      return `
+      <div class="cert-page" data-cert-page="back">
+        <div class="cert-bg-layer">${bgHtml}</div>
+        ${badgeHtml}
+        <div class="cert-content-layer justify-start gap-2"
+          style="padding:${Math.max(b.marginTop - 8, 18)}mm ${Math.max(b.marginRight, 24)}mm ${Math.max(b.marginBottom, 30)}mm ${Math.max(b.marginLeft, 24)}mm; color:${b.textColor};">
+          <div>
+            <!-- Judul Transkrip -->
+            <h2 class="text-center font-extrabold uppercase tracking-wide text-[14.5pt] mb-2" style="color:${b.primaryColor};">
+              TRANSKRIP NILAI PRAKTIK KERJA LAPANGAN
+            </h2>
+
+            <!-- Identitas -->
+            <table class="text-[10pt] mb-2 font-semibold" style="color:${b.textColor};">
+              <tr><td class="pr-4 py-0.5 w-[200px]">NAMA</td><td class="pr-2">:</td><td class="font-bold uppercase">${escapeHtml(student.name || '-')}</td></tr>
+              <tr><td class="pr-4 py-0.5">ASAL SEKOLAH</td><td class="pr-2">:</td><td>${escapeHtml(student.school || cfg.schoolName || '-')}</td></tr>
+              <tr><td class="pr-4 py-0.5">TEMPAT PKL</td><td class="pr-2">:</td><td>${escapeHtml(res.dudi.name || '-')}</td></tr>
+              <tr><td class="pr-4 py-0.5">TANGGAL PELAKSANAAN</td><td class="pr-2">:</td><td>${escapeHtml(formatTanggalIndo(res.startDate))} s/d ${escapeHtml(formatTanggalIndo(res.endDate))}</td></tr>
+            </table>
+
+            <!-- Tabel Nilai -->
+            <table class="transkrip-table" style="${compactFont}">
+              <thead>
+                <tr>
+                  <th rowspan="2" style="width:46px;">NO</th>
+                  <th rowspan="2">ASPEK PENILAIAN</th>
+                  <th colspan="2" style="width:170px;">NILAI</th>
+                </tr>
+                <tr>
+                  <th style="width:85px;">ANGKA</th>
+                  <th style="width:85px;">PREDIKAT</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rowsHtml || '<tr><td colspan="4" class="text-center italic py-4">Belum ada aspek penilaian aktif.</td></tr>'}
+                ${summaryRows}
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Bawah: Keterangan & Tanda Tangan -->
+          <div class="flex justify-between items-end pt-2 mt-1 gap-6">
+            <div>
+              <div class="font-bold text-[10pt] uppercase mb-1">KETERANGAN</div>
+              <table class="ket-table">
+                <thead>
+                  <tr class="bg-slate-100/70">
+                    <th>NILAI</th>
+                    <th>PREDIKAT</th>
+                  </tr>
+                </thead>
+                <tbody>${ketRows}</tbody>
+              </table>
+            </div>
+
+            <div class="text-center min-w-[230px] pr-4" style="color:${b.textColor};">
+              <div class="text-[11pt] leading-snug">${escapeHtml(res.dudi.city || 'Pacitan')}, ${escapeHtml(formatTanggalIndo(res.issueDate))}</div>
+              <div class="text-[11pt] leading-snug mb-1">${escapeHtml(res.dudi.signerTitle || 'Pimpinan')}</div>
+              <div class="relative h-[58px] flex items-center justify-center my-0.5">
+                ${res.dudi.stampImg ? `<img src="${res.dudi.stampImg}" style="height:${res.dudi.stampSize || 70}px;" class="absolute left-6 opacity-85 object-contain pointer-events-none" alt="stempel"/>` : ''}
+                ${res.dudi.signatureImg ? `<img src="${res.dudi.signatureImg}" style="height:${res.dudi.signatureSize || 56}px;" class="relative z-10 object-contain pointer-events-none" alt="ttd"/>` : ''}
+              </div>
+              <div class="text-[11.5pt] font-bold underline decoration-1 underline-offset-4 uppercase">${escapeHtml(res.dudi.signerName || '-')}</div>
+              ${res.dudi.signerNip ? `<div class="text-[9pt] mt-0.5">${escapeHtml(res.dudi.signerNip)}</div>` : ''}
+            </div>
+          </div>
+        </div>
+      </div>`;
+    }
+
+    // =========================================================================
+    // 7. FUNGSI CETAK (AKTIF / 2 HALAMAN / MASSAL)
+    // =========================================================================
+    function triggerPrint(htmlPages) {
+      const mount = document.getElementById('print-mount');
+      mount.innerHTML = htmlPages;
+      setTimeout(() => {
+        window.print();
+      }, 150);
+    }
+
+    function printActiveView() {
+      const stu = state.students.find(s => s.id === ui.selectedStudentId);
+      if (!stu) return showToast('Pilih siswa terlebih dahulu.', 'warning');
+      if (ui.previewMode === 'front') triggerPrint(renderFrontPageHTML(stu));
+      else if (ui.previewMode === 'back') triggerPrint(renderBackPageHTML(stu));
+      else triggerPrint(renderFrontPageHTML(stu) + renderBackPageHTML(stu));
+    }
+
+    function printBothPages() {
+      const stu = state.students.find(s => s.id === ui.selectedStudentId);
+      if (!stu) return showToast('Pilih siswa terlebih dahulu.', 'warning');
+      triggerPrint(renderFrontPageHTML(stu) + renderBackPageHTML(stu));
+    }
+
+    function printBatchSelected() {
+      const list = state.students.filter(s => ui.selectedIds.has(s.id));
+      if (!list.length) return showToast('Belum ada siswa yang dicentang untuk cetak massal.', 'warning');
+      const pages = list.map(s => renderFrontPageHTML(s) + renderBackPageHTML(s)).join('');
+      showToast(`Menyiapkan ${list.length * 2} halaman (${list.length} siswa)...`, 'info');
+      triggerPrint(pages);
+    }
+
+    // =========================================================================
+    // 8. RENDER SETIAP TAB DASHBOARD
+    // =========================================================================
+    function render() {
+      const main = document.getElementById('main-content');
+      // Update active sidebar button
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === ui.activeTab;
+        btn.className = active
+          ? 'nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all bg-gold text-navy-dark shadow'
+          : 'nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-blue-100 hover:bg-white/10 transition-all';
+      });
+
+      if (ui.activeTab === 'preview') renderPreviewTab(main);
+      else if (ui.activeTab === 'students') renderStudentsTab(main);
+      else if (ui.activeTab === 'dudi') renderDudiTab(main);
+      else if (ui.activeTab === 'majors') renderMajorsTab(main);
+      else if (ui.activeTab === 'mapping') renderMappingTab(main);
+      else if (ui.activeTab === 'scores') renderScoresTab(main);
+      else if (ui.activeTab === 'design') renderDesignTab(main);
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // --- TAB 1: PRATINJAU & CETAK ---
+    function renderPreviewTab(container) {
+      ensureMajorsState();
+      const filtered = state.students.filter(s => {
+        const q = ui.searchStudent.toLowerCase();
+        const matchQ = !q || s.name.toLowerCase().includes(q) || s.certNumber.toLowerCase().includes(q);
+        const matchD = !ui.filterDudi || s.dudiId === ui.filterDudi;
+        const matchC = !ui.filterClass || s.className === ui.filterClass;
+        const matchJ = !ui.filterJurusan || s.jurusan === ui.filterJurusan;
+        return matchQ && matchD && matchC && matchJ;
+      });
+      if (!filtered.find(s => s.id === ui.selectedStudentId) && filtered.length) {
+        ui.selectedStudentId = filtered[0].id;
+      }
+      const currentIdx = filtered.findIndex(s => s.id === ui.selectedStudentId);
+      const stu = filtered[currentIdx] || state.students[0];
+      const classes = [...new Set(state.students.map(s => s.className).filter(Boolean))];
+
+      const scale = ui.zoom;
+      const previewPages = stu ? (
+        ui.previewMode === 'front' ? renderFrontPageHTML(stu)
+        : ui.previewMode === 'back' ? renderBackPageHTML(stu)
+        : renderFrontPageHTML(stu) + renderBackPageHTML(stu)
+      ) : `<div class="bg-white rounded-2xl p-12 text-center text-slate-500 shadow">Belum ada data siswa.</div>`;
+
+      container.innerHTML = `
+        <div class="space-y-4">
+          <!-- Header Toolbar -->
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+            <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+              <div>
+                <h2 class="text-lg font-extrabold text-navy-dark flex items-center gap-2">
+                  <i data-lucide="printer" class="w-5 h-5 text-gold-dark"></i>
+                  Studio Pratinjau & Cetak Sertifikat
+                </h2>
+                <p class="text-xs text-slate-500 mt-0.5">Pratinjau WYSIWYG A4 Landscape (297mm × 210mm). Saat print PDF: atur <b>Landscape</b>, Margin <b>None</b>, centang <b>Background graphics</b>.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button id="btn-print-active" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-navy text-white text-xs font-semibold hover:bg-navy-light transition shadow-sm">
+                  <i data-lucide="printer" class="w-4 h-4"></i> Cetak Halaman Aktif
+                </button>
+                <button id="btn-print-both" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gold text-navy-dark text-xs font-bold hover:bg-gold-light transition shadow-sm">
+                  <i data-lucide="copy" class="w-4 h-4"></i> Cetak 2 Halaman
+                </button>
+                <button id="btn-print-batch" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 transition shadow-sm">
+                  <i data-lucide="layers" class="w-4 h-4"></i> Cetak Massal (${ui.selectedIds.size})
+                </button>
+              </div>
+            </div>
+
+            <!-- Filter, Pilih Siswa, Mode & Zoom -->
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 pt-2 border-t border-slate-100">
+              <div class="md:col-span-3 relative">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+                <input id="prev-search" type="text" value="${escapeHtml(ui.searchStudent)}" placeholder="Cari nama / nomor..." class="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-navy/30" />
+              </div>
+              <select id="prev-jurusan" class="md:col-span-2 px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white">
+                <option value="">Semua Jurusan</option>
+                ${state.majors.map(m => `<option value="${escapeHtml(m.code)}" ${ui.filterJurusan === m.code ? 'selected' : ''}>${escapeHtml(m.code)} - ${escapeHtml(m.name)}</option>`).join('')}
+              </select>
+              <select id="prev-dudi" class="md:col-span-2 px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white">
+                <option value="">Semua DUDI</option>
+                ${state.dudis.map(d => `<option value="${d.id}" ${ui.filterDudi === d.id ? 'selected' : ''}>${escapeHtml(d.name)}</option>`).join('')}
+              </select>
+              <select id="prev-class" class="md:col-span-1 px-2 py-2 text-xs rounded-xl border border-slate-200 bg-white">
+                <option value="">Kelas</option>
+                ${classes.map(c => `<option value="${escapeHtml(c)}" ${ui.filterClass === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
+              </select>
+              <div class="md:col-span-4 flex items-center gap-1.5">
+                <button id="prev-prev" class="p-2 rounded-xl border border-slate-200 hover:bg-slate-50" title="Sebelumnya"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
+                <select id="prev-student" class="flex-1 px-3 py-2 text-xs font-semibold rounded-xl border border-slate-200 bg-white text-navy-dark">
+                  ${filtered.map(s => `<option value="${s.id}" ${s.id === stu?.id ? 'selected' : ''}>${escapeHtml(s.name)} — ${escapeHtml(s.className)}</option>`).join('')}
+                </select>
+                <button id="prev-next" class="p-2 rounded-xl border border-slate-200 hover:bg-slate-50" title="Berikutnya"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
+                <button data-mode="front" class="mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition ${ui.previewMode === 'front' ? 'bg-white text-navy-dark shadow-sm' : 'text-slate-600'}">Halaman Depan</button>
+                <button data-mode="back" class="mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition ${ui.previewMode === 'back' ? 'bg-white text-navy-dark shadow-sm' : 'text-slate-600'}">Transkrip Nilai</button>
+                <button data-mode="both" class="mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition ${ui.previewMode === 'both' ? 'bg-white text-navy-dark shadow-sm' : 'text-slate-600'}">2 Halaman Berurutan</button>
+              </div>
+
+              <div class="flex items-center gap-3">
+                ${stu ? `<button id="btn-quick-edit-score" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-navy/20 text-navy text-xs font-semibold hover:bg-navy/5">
+                  <i data-lucide="edit-3" class="w-3.5 h-3.5"></i> Edit Nilai / Nomor
+                </button>` : ''}
+                <div class="flex items-center gap-2 text-xs text-slate-600">
+                  <i data-lucide="zoom-in" class="w-4 h-4"></i>
+                  <input id="zoom-slider" type="range" min="0.4" max="1" step="0.02" value="${scale}" class="w-24 accent-navy" />
+                  <span class="font-bold w-10">${Math.round(scale * 100)}%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Area Kanvas Pratinjau -->
+          <div class="bg-slate-200/80 rounded-2xl p-4 md:p-8 overflow-x-auto flex flex-col items-center gap-6 border border-slate-300/70 min-h-[500px]">
+            <div style="display:flex; flex-direction:column; gap:24px; align-items:center; zoom:${scale};">
+              ${previewPages}
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('btn-print-active')?.addEventListener('click', printActiveView);
+      document.getElementById('btn-print-both')?.addEventListener('click', printBothPages);
+      document.getElementById('btn-print-batch')?.addEventListener('click', printBatchSelected);
+      document.getElementById('prev-search')?.addEventListener('input', (e) => { ui.searchStudent = e.target.value; render(); });
+      document.getElementById('prev-jurusan')?.addEventListener('change', (e) => { ui.filterJurusan = e.target.value; render(); });
+      document.getElementById('prev-dudi')?.addEventListener('change', (e) => { ui.filterDudi = e.target.value; render(); });
+      document.getElementById('prev-class')?.addEventListener('change', (e) => { ui.filterClass = e.target.value; render(); });
+      document.getElementById('prev-student')?.addEventListener('change', (e) => { ui.selectedStudentId = e.target.value; render(); });
+      document.getElementById('prev-prev')?.addEventListener('click', () => {
+        if (filtered.length) { ui.selectedStudentId = filtered[(currentIdx - 1 + filtered.length) % filtered.length].id; render(); }
+      });
+      document.getElementById('prev-next')?.addEventListener('click', () => {
+        if (filtered.length) { ui.selectedStudentId = filtered[(currentIdx + 1) % filtered.length].id; render(); }
+      });
+      document.querySelectorAll('.mode-btn').forEach(b => b.addEventListener('click', () => { ui.previewMode = b.dataset.mode; render(); }));
+      document.getElementById('zoom-slider')?.addEventListener('input', (e) => { ui.zoom = parseFloat(e.target.value); render(); });
+      document.getElementById('btn-quick-edit-score')?.addEventListener('click', () => { if (stu) openScoreModal(stu.id); });
+    }
+
+    // --- TAB 2: DATABASE SISWA & NILAI ---
+    function renderStudentsTab(container) {
+      ensureMajorsState();
+      const q = ui.searchStudent.toLowerCase();
+      const filtered = state.students.filter(s =>
+        (!q || s.name.toLowerCase().includes(q) || s.nis.toLowerCase().includes(q) || s.certNumber.toLowerCase().includes(q)) &&
+        (!ui.filterDudi || s.dudiId === ui.filterDudi) &&
+        (!ui.filterJurusan || s.jurusan === ui.filterJurusan)
+      );
+      const allChecked = filtered.length > 0 && filtered.every(s => ui.selectedIds.has(s.id));
+
+      container.innerHTML = `
+        <div class="space-y-4">
+          <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <h2 class="text-lg font-extrabold text-navy-dark">Database Siswa & Nilai PKL</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Kelola data siswa, nomor sertifikat, input nilai per aspek, dan pilih siswa untuk cetak massal.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button id="btn-download-template" class="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 text-xs font-semibold hover:bg-emerald-100">
+                <i data-lucide="file-down" class="w-4 h-4 text-emerald-600"></i> Template Excel
+              </button>
+              <label class="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-blue-200 bg-blue-50 text-navy text-xs font-semibold hover:bg-blue-100 cursor-pointer">
+                <i data-lucide="file-up" class="w-4 h-4 text-navy"></i> Import Excel
+                <input id="input-import-excel" type="file" accept=".xlsx,.xls,.csv" class="hidden" />
+              </label>
+              <button id="btn-export-csv" class="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold hover:bg-slate-50">
+                <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-600"></i> Export CSV
+              </button>
+              <button id="btn-add-student" class="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-navy text-white text-xs font-semibold hover:bg-navy-light shadow-sm">
+                <i data-lucide="plus" class="w-4 h-4"></i> Tambah Siswa
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[240px]">
+                <input id="stu-search" type="text" value="${escapeHtml(ui.searchStudent)}" placeholder="Cari nama, NIS, nomor..." class="px-3 py-2 text-xs rounded-xl border border-slate-200 w-full sm:w-56" />
+                <select id="stu-filter-jurusan" class="px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white">
+                  <option value="">Semua Jurusan</option>
+                  ${state.majors.map(m => `<option value="${escapeHtml(m.code)}" ${ui.filterJurusan === m.code ? 'selected' : ''}>${escapeHtml(m.code)} - ${escapeHtml(m.name)}</option>`).join('')}
+                </select>
+                <select id="stu-filter-dudi" class="px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white">
+                  <option value="">Semua DUDI</option>
+                  ${state.dudis.map(d => `<option value="${d.id}" ${ui.filterDudi === d.id ? 'selected' : ''}>${escapeHtml(d.name)}</option>`).join('')}
+                </select>
+              </div>
+              <button id="btn-batch-from-table" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700">
+                <i data-lucide="printer" class="w-4 h-4"></i> Cetak Terpilih (${ui.selectedIds.size})
+              </button>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs text-left">
+                <thead class="bg-slate-50 text-slate-600 uppercase font-bold border-b border-slate-200">
+                  <tr>
+                    <th class="px-4 py-3 w-10"><input id="chk-all-stu" type="checkbox" ${allChecked ? 'checked' : ''} class="rounded accent-navy"/></th>
+                    <th class="px-4 py-3">Nama & NIS</th>
+                    <th class="px-4 py-3">Kelas / Jurusan</th>
+                    <th class="px-4 py-3">No. Sertifikat</th>
+                    <th class="px-4 py-3">Tempat PKL (DUDI)</th>
+                    <th class="px-4 py-3 text-center">Rata-rata / Hasil</th>
+                    <th class="px-4 py-3 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${filtered.map(s => {
+                    const res = getStudentResolved(s);
+                    return `
+                    <tr class="hover:bg-slate-50/80 transition">
+                      <td class="px-4 py-3"><input data-chk="${s.id}" type="checkbox" ${ui.selectedIds.has(s.id) ? 'checked' : ''} class="chk-stu rounded accent-navy"/></td>
+                      <td class="px-4 py-3">
+                        <div class="font-bold text-navy-dark">${escapeHtml(s.name)}</div>
+                        <div class="text-[11px] text-slate-500">NIS: ${escapeHtml(s.nis || '-')}</div>
+                      </td>
+                      <td class="px-4 py-3">
+                        <div class="font-semibold">${escapeHtml(s.className)}</div>
+                        <div class="text-[11px] text-slate-500">${escapeHtml(s.jurusan)}</div>
+                      </td>
+                      <td class="px-4 py-3 font-mono text-[11px]">${escapeHtml(s.certNumber)}</td>
+                      <td class="px-4 py-3">${escapeHtml(res.dudi.name)}</td>
+                      <td class="px-4 py-3 text-center">
+                        <span class="font-bold text-navy-dark">${res.count ? res.avgRounded.toFixed(1) : '-'}</span>
+                        <span class="ml-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">${escapeHtml(res.resultText)}</span>
+                      </td>
+                      <td class="px-4 py-3 text-right whitespace-nowrap">
+                        <button data-score="${s.id}" class="btn-score px-2.5 py-1.5 rounded-lg bg-gold/20 text-navy-dark font-bold hover:bg-gold/40 mr-1" title="Input Nilai">Nilai</button>
+                        <button data-preview="${s.id}" class="btn-prev p-1.5 rounded-lg hover:bg-blue-50 text-navy" title="Pratinjau"><i data-lucide="eye" class="w-4 h-4"></i></button>
+                        <button data-edit="${s.id}" class="btn-edit p-1.5 rounded-lg hover:bg-slate-100 text-slate-600" title="Edit"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                        <button data-del="${s.id}" class="btn-del p-1.5 rounded-lg hover:bg-rose-50 text-rose-600" title="Hapus"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                      </td>
+                    </tr>`;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('stu-search')?.addEventListener('input', e => { ui.searchStudent = e.target.value; render(); });
+      document.getElementById('stu-filter-jurusan')?.addEventListener('change', e => { ui.filterJurusan = e.target.value; render(); });
+      document.getElementById('stu-filter-dudi')?.addEventListener('change', e => { ui.filterDudi = e.target.value; render(); });
+      document.getElementById('btn-download-template')?.addEventListener('click', downloadExcelTemplate);
+      document.getElementById('input-import-excel')?.addEventListener('change', handleExcelImport);
+      document.getElementById('btn-export-csv')?.addEventListener('click', exportStudentsCSV);
+      document.getElementById('btn-add-student')?.addEventListener('click', () => openStudentModal(null));
+      document.getElementById('btn-batch-from-table')?.addEventListener('click', printBatchSelected);
+      document.getElementById('chk-all-stu')?.addEventListener('change', e => {
+        if (e.target.checked) filtered.forEach(s => ui.selectedIds.add(s.id));
+        else filtered.forEach(s => ui.selectedIds.delete(s.id));
+        render();
+      });
+      document.querySelectorAll('.chk-stu').forEach(el => el.addEventListener('change', e => {
+        if (e.target.checked) ui.selectedIds.add(e.target.dataset.chk);
+        else ui.selectedIds.delete(e.target.dataset.chk);
+        render();
+      }));
+      document.querySelectorAll('.btn-score').forEach(b => b.addEventListener('click', () => openScoreModal(b.dataset.score)));
+      document.querySelectorAll('.btn-prev').forEach(b => b.addEventListener('click', () => {
+        ui.selectedStudentId = b.dataset.preview;
+        ui.activeTab = 'preview';
+        render();
+      }));
+      document.querySelectorAll('.btn-edit').forEach(b => b.addEventListener('click', () => openStudentModal(b.dataset.edit)));
+      document.querySelectorAll('.btn-del').forEach(b => b.addEventListener('click', () => {
+        const id = b.dataset.del;
+        state.students = state.students.filter(s => s.id !== id);
+        ui.selectedIds.delete(id);
+        if (ui.selectedStudentId === id) ui.selectedStudentId = state.students[0]?.id || '';
+        scheduleSave();
+        showToast('Data siswa berhasil dihapus.', 'info');
+        render();
+      }));
+    }
+
+    // --- TAB 3: DATABASE DUDI ---
+    function renderDudiTab(container) {
+      container.innerHTML = `
+        <div class="space-y-4">
+          <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 class="text-lg font-extrabold text-navy-dark flex items-center gap-2">
+                <i data-lucide="building-2" class="w-5 h-5 text-gold-dark"></i>
+                Database DUDI (Tempat PKL)
+              </h2>
+              <p class="text-xs text-slate-500 mt-0.5">Kelola instansi tempat PKL, penandatangan, tanggal pelaksanaan, serta unggah tanda tangan dan stempel.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button id="btn-download-dudi-template" class="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 text-xs font-semibold hover:bg-emerald-100">
+                <i data-lucide="file-down" class="w-4 h-4 text-emerald-600"></i> Format Excel
+              </button>
+              <label class="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-blue-200 bg-blue-50 text-navy text-xs font-semibold hover:bg-blue-100 cursor-pointer">
+                <i data-lucide="file-up" class="w-4 h-4 text-navy"></i> Import Excel
+                <input id="input-import-dudi-excel" type="file" accept=".xlsx,.xls,.csv" class="hidden" />
+              </label>
+              <button id="btn-add-dudi" class="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-navy text-white text-xs font-semibold hover:bg-navy-light shadow-sm">
+                <i data-lucide="plus" class="w-4 h-4"></i> Tambah DUDI
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${state.dudis.map(d => {
+              const count = state.students.filter(s => s.dudiId === d.id).length;
+              return `
+              <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col justify-between gap-3">
+                <div>
+                  <div class="flex items-start justify-between gap-2">
+                    <div>
+                      <h3 class="font-bold text-sm text-navy-dark">${escapeHtml(d.name)}</h3>
+                      <p class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(d.address || '-')}</p>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-blue-50 text-navy shrink-0">${count} Siswa</span>
+                  </div>
+                  <div class="mt-3 pt-3 border-t border-slate-100 text-xs space-y-1 text-slate-700">
+                    <div><span class="text-slate-500">Penandatangan:</span> <span class="font-bold">${escapeHtml(d.signerName || '-')}</span> (${escapeHtml(d.signerTitle || '-')})</div>
+                    <div><span class="text-slate-500">Periode:</span> ${escapeHtml(formatTanggalIndo(d.startDate))} s/d ${escapeHtml(formatTanggalIndo(d.endDate))}</div>
+                    <div><span class="text-slate-500">Kota / Tgl Cetak:</span> ${escapeHtml(d.city || '-')}, ${escapeHtml(formatTanggalIndo(d.issueDate))}</div>
+                  </div>
+                </div>
+                <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                  <button data-edit-dudi="${d.id}" class="btn-edit-dudi px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-navy-dark">Edit</button>
+                  <button data-del-dudi="${d.id}" class="btn-del-dudi px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-xs font-semibold text-rose-600">Hapus</button>
+                </div>
+              </div>`;
+            }).join('')}
+          </div>
+        </div>
+      `;
+      document.getElementById('btn-download-dudi-template')?.addEventListener('click', downloadDudiExcelTemplate);
+      document.getElementById('input-import-dudi-excel')?.addEventListener('change', handleDudiExcelImport);
+      document.getElementById('btn-add-dudi')?.addEventListener('click', () => openDudiModal(null));
+      document.querySelectorAll('.btn-edit-dudi').forEach(b => b.addEventListener('click', () => openDudiModal(b.dataset.editDudi)));
+      document.querySelectorAll('.btn-del-dudi').forEach(b => b.addEventListener('click', () => {
+        if (state.dudis.length <= 1) return showToast('Minimal harus ada 1 DUDI aktif.', 'warning');
+        state.dudis = state.dudis.filter(d => d.id !== b.dataset.delDudi);
+        scheduleSave();
+        showToast('Data DUDI berhasil dihapus.', 'info');
+        render();
+      }));
+    }
+
+    // --- TAB 3B: MASTER DATA JURUSAN ---
+    function renderMajorsTab(container) {
+      ensureMajorsState();
+      container.innerHTML = `
+        <div class="space-y-4">
+          <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 class="text-lg font-extrabold text-navy-dark flex items-center gap-2">
+                <i data-lucide="graduation-cap" class="w-5 h-5 text-gold-dark"></i>
+                Master Data Jurusan
+              </h2>
+              <p class="text-xs text-slate-500 mt-0.5">Tambah, ubah, atau hapus jurusan. Perubahan kode/nama otomatis tersinkron ke data siswa, filter, nomor sertifikat, dan mapping aspek penilaian.</p>
+            </div>
+            <button id="btn-add-major" class="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-navy text-white text-xs font-semibold hover:bg-navy-light shadow-sm">
+              <i data-lucide="plus" class="w-4 h-4"></i> Tambah Jurusan
+            </button>
+          </div>
+
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs text-left">
+                <thead class="bg-slate-50 text-slate-600 uppercase font-bold border-b border-slate-200">
+                  <tr>
+                    <th class="px-4 py-3 w-32">Kode / Singkatan</th>
+                    <th class="px-4 py-3">Nama Jurusan Lengkap</th>
+                    <th class="px-4 py-3 text-center w-36">Jumlah Siswa</th>
+                    <th class="px-4 py-3 text-right w-40">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${state.majors.map(m => {
+                    const count = state.students.filter(s => s.jurusan === m.code).length;
+                    return `
+                    <tr class="hover:bg-slate-50/80 transition">
+                      <td class="px-4 py-3">
+                        <span class="px-2.5 py-1 rounded-lg bg-navy/10 text-navy-dark font-extrabold tracking-wide">${escapeHtml(m.code)}</span>
+                      </td>
+                      <td class="px-4 py-3">
+                        <div class="font-bold text-slate-800">${escapeHtml(m.name)}</div>
+                        ${m.description ? `<div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(m.description)}</div>` : ''}
+                      </td>
+                      <td class="px-4 py-3 text-center">
+                        <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${count > 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}">${count} Siswa</span>
+                      </td>
+                      <td class="px-4 py-3 text-right whitespace-nowrap">
+                        <button data-edit-major="${m.id}" class="btn-edit-major px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 font-semibold text-navy-dark mr-1">Edit</button>
+                        <button data-del-major="${m.id}" class="btn-del-major px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 font-semibold text-rose-600">Hapus</button>
+                      </td>
+                    </tr>`;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('btn-add-major')?.addEventListener('click', () => openMajorModal(null));
+      document.querySelectorAll('.btn-edit-major').forEach(b => b.addEventListener('click', () => openMajorModal(b.dataset.editMajor)));
+      document.querySelectorAll('.btn-del-major').forEach(b => b.addEventListener('click', () => openDeleteMajorModal(b.dataset.delMajor)));
+    }
+
+    function openMajorModal(majorId) {
+      ensureMajorsState();
+      const existing = state.majors.find(m => m.id === majorId);
+      const m = existing ? { ...existing } : { id: uid('maj'), code: '', name: '', description: '' };
+
+      document.getElementById('modal-root').innerHTML = `
+        <div class="modal-backdrop fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden">
+            <div class="bg-navy text-white px-5 py-4 flex items-center justify-between">
+              <h3 class="font-bold text-sm">${existing ? 'Edit Data Jurusan' : 'Tambah Jurusan Baru'}</h3>
+              <button id="m-close" class="p-1 hover:bg-white/10 rounded"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <form id="m-major-form" class="p-5 space-y-3 text-xs">
+              <label class="block">
+                <span class="font-bold text-slate-600">Kode / Singkatan Jurusan</span>
+                <input name="code" required value="${escapeHtml(m.code)}" placeholder="Contoh: TKJ" class="w-full mt-1 px-3 py-2 border rounded-xl font-bold uppercase"/>
+              </label>
+              <label class="block">
+                <span class="font-bold text-slate-600">Nama Jurusan Lengkap</span>
+                <input name="name" required value="${escapeHtml(m.name)}" placeholder="Contoh: Teknik Komputer Jaringan" class="w-full mt-1 px-3 py-2 border rounded-xl"/>
+              </label>
+              <label class="block">
+                <span class="font-bold text-slate-600">Deskripsi / Program Keahlian (Opsional)</span>
+                <textarea name="description" rows="2" class="w-full mt-1 px-3 py-2 border rounded-xl">${escapeHtml(m.description || '')}</textarea>
+              </label>
+              <div class="flex justify-end gap-2 pt-3 border-t">
+                <button type="button" id="m-cancel" class="px-4 py-2 rounded-xl border font-semibold">Batal</button>
+                <button type="submit" class="px-4 py-2 rounded-xl bg-navy text-white font-semibold hover:bg-navy-light">Simpan Jurusan</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      `;
+      if (window.lucide) lucide.createIcons();
+      document.getElementById('m-close')?.addEventListener('click', closeModal);
+      document.getElementById('m-cancel')?.addEventListener('click', closeModal);
+      document.getElementById('m-major-form')?.addEventListener('submit', e => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const newCode = String(fd.get('code') || '').trim().toUpperCase();
+        const newName = String(fd.get('name') || '').trim();
+        const newDesc = String(fd.get('description') || '').trim();
+        if (!newCode || !newName) return;
+
+        const duplicate = state.majors.find(x => x.code.toUpperCase() === newCode && x.id !== existing?.id);
+        if (duplicate) return showToast(`Kode jurusan "${newCode}" sudah digunakan.`, 'warning');
+
+        if (existing) {
+          const oldCode = existing.code;
+          state.majors = state.majors.map(x => x.id === existing.id ? { ...x, code: newCode, name: newName, description: newDesc } : x);
+          if (oldCode !== newCode) {
+            state.students.forEach(s => {
+              if (s.jurusan === oldCode) {
+                s.jurusan = newCode;
+                if (s.certNumber && s.certNumber.includes(`/${oldCode}/`)) {
+                  s.certNumber = s.certNumber.replace(`/${oldCode}/`, `/${newCode}/`);
+                }
+              }
+            });
+            state.mappings.forEach(mp => { if (mp.jurusan === oldCode) mp.jurusan = newCode; });
+            if (state.design.defaultJurusan === oldCode) state.design.defaultJurusan = newCode;
+            if (ui.filterJurusan === oldCode) ui.filterJurusan = newCode;
+          }
+          showToast('Data jurusan diperbarui & disinkronkan.', 'success');
+        } else {
+          state.majors.push({ id: uid('maj'), code: newCode, name: newName, description: newDesc });
+          showToast('Jurusan baru berhasil ditambahkan.', 'success');
+        }
+        scheduleSave();
+        closeModal();
+        render();
+      });
+    }
+
+    function openDeleteMajorModal(majorId) {
+      ensureMajorsState();
+      if (state.majors.length <= 1) return showToast('Minimal harus ada 1 jurusan aktif.', 'warning');
+      const target = state.majors.find(m => m.id === majorId);
+      if (!target) return;
+      const relatedStudents = state.students.filter(s => s.jurusan === target.code);
+      const otherMajors = state.majors.filter(m => m.id !== majorId);
+
+      document.getElementById('modal-root').innerHTML = `
+        <div class="modal-backdrop fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden">
+            <div class="bg-rose-600 text-white px-5 py-4 flex items-center justify-between">
+              <h3 class="font-bold text-sm">Konfirmasi Hapus Jurusan</h3>
+              <button id="m-close" class="p-1 hover:bg-white/10 rounded"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <div class="p-5 space-y-3 text-xs">
+              <p>Apakah Anda yakin ingin menghapus jurusan <b>${escapeHtml(target.name)} (${escapeHtml(target.code)})</b>?</p>
+              ${relatedStudents.length > 0 ? `
+                <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 space-y-2">
+                  <p class="font-semibold">Terdapat ${relatedStudents.length} siswa terdaftar di jurusan ini.</p>
+                  <label class="block">
+                    <span class="font-bold">Pindahkan siswa ke jurusan:</span>
+                    <select id="move-major-select" class="w-full mt-1 px-3 py-2 border rounded-lg bg-white text-slate-800">
+                      ${otherMajors.map(om => `<option value="${escapeHtml(om.code)}">${escapeHtml(om.code)} - ${escapeHtml(om.name)}</option>`).join('')}
+                    </select>
+                  </label>
+                </div>
+              ` : ''}
+              <div class="flex justify-end gap-2 pt-3 border-t">
+                <button type="button" id="m-cancel" class="px-4 py-2 rounded-xl border font-semibold">Batal</button>
+                <button type="button" id="m-confirm-del" class="px-4 py-2 rounded-xl bg-rose-600 text-white font-semibold hover:bg-rose-700">Ya, Hapus</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+      if (window.lucide) lucide.createIcons();
+      document.getElementById('m-close')?.addEventListener('click', closeModal);
+      document.getElementById('m-cancel')?.addEventListener('click', closeModal);
+      document.getElementById('m-confirm-del')?.addEventListener('click', () => {
+        if (relatedStudents.length > 0) {
+          const newCode = document.getElementById('move-major-select')?.value || otherMajors[0].code;
+          state.students.forEach(s => {
+            if (s.jurusan === target.code) s.jurusan = newCode;
+          });
+        }
+        state.majors = state.majors.filter(m => m.id !== majorId);
+        if (ui.filterJurusan === target.code) ui.filterJurusan = '';
+        scheduleSave();
+        closeModal();
+        showToast('Jurusan berhasil dihapus.', 'info');
+        render();
+      });
+    }
+
+    // --- TAB 4: MAPPING ASPEK PENILAIAN ---
+    function renderMappingTab(container) {
+      ensureMajorsState();
+      const majorCode = ui.mappingMajor || state.majors[0]?.code || 'MPLB';
+      const majorMappings = state.mappings.filter(m => String(m.jurusan || '').toUpperCase() === majorCode);
+      const assignedMappingId = state.mappingByMajor?.[majorCode];
+      const mapping = state.mappings.find(m => m.id === ui.activeMappingId && String(m.jurusan || '').toUpperCase() === majorCode)
+        || state.mappings.find(m => m.id === assignedMappingId)
+        || majorMappings[0]
+        || state.mappings[0];
+      if (!mapping) return;
+      ui.activeMappingId = mapping.id;
+      if (!state.mappingByMajor[majorCode]) {
+        state.mappingByMajor[majorCode] = mapping.id;
+      }
+
+      container.innerHTML = `
+        <div class="space-y-4">
+          <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <h2 class="text-lg font-extrabold text-navy-dark">Mapping Aspek Penilaian & Skala Predikat</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Setting mapping dipisahkan per jurusan. Centang aspek yang dicantumkan di transkrip, tambah aspek tunggal atau kelompok dengan sub-aspek.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <select id="map-major-select" class="px-3 py-2 text-xs font-bold rounded-xl border border-navy/30 bg-blue-50 text-navy-dark">
+                ${state.majors.map(m => `<option value="${escapeHtml(m.code)}" ${m.code === majorCode ? 'selected' : ''}>Jurusan: ${escapeHtml(m.code)} — ${escapeHtml(m.name)}</option>`).join('')}
+              </select>
+              <select id="map-select" class="px-3 py-2 text-xs font-bold rounded-xl border border-slate-200 bg-slate-50">
+                ${(majorMappings.length ? majorMappings : state.mappings).map(m => `<option value="${m.id}" ${m.id === mapping.id ? 'selected' : ''}>${escapeHtml(m.name)} (${escapeHtml(m.jurusan || '-')})</option>`).join('')}
+              </select>
+              <button id="btn-new-mapping" class="px-3.5 py-2 rounded-xl bg-navy text-white text-xs font-semibold hover:bg-navy-light">+ Profil ${escapeHtml(majorCode)}</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <!-- Daftar Aspek -->
+            <div class="lg:col-span-2 bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h3 class="font-bold text-sm text-navy-dark">Struktur Aspek: ${escapeHtml(mapping.name)}</h3>
+                  <span class="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-gold/25 text-navy-dark">Aktif untuk ${escapeHtml(majorCode)}</span>
+                  <select id="map-jurusan-select" class="px-2.5 py-1 text-[11px] font-bold rounded-lg border border-slate-200 bg-blue-50 text-navy-dark">
+                    ${state.majors.map(m => `<option value="${escapeHtml(m.code)}" ${mapping.jurusan === m.code ? 'selected' : ''}>Pemilik: ${escapeHtml(m.code)}</option>`).join('')}
+                  </select>
+                </div>
+                <div class="flex gap-2">
+                  <button id="btn-add-asp" class="px-3 py-1.5 rounded-lg bg-gold text-navy-dark text-xs font-bold hover:bg-gold-light">+ Aspek</button>
+                  <button id="btn-add-grp" class="px-3 py-1.5 rounded-lg bg-navy text-white text-xs font-semibold hover:bg-navy-light">+ Kelompok</button>
+                </div>
+              </div>
+
+              <div class="space-y-2">
+                ${mapping.aspects.map((asp, i) => `
+                  <div class="border border-slate-200 rounded-xl p-3 bg-slate-50/50">
+                    <div class="flex items-center justify-between gap-2">
+                      <label class="flex items-center gap-2.5 flex-1 cursor-pointer">
+                        <input type="checkbox" data-asp-chk="${asp.id}" ${asp.active ? 'checked' : ''} class="asp-chk rounded accent-navy"/>
+                        <span class="font-bold text-xs text-navy-dark">${i + 1}.</span>
+                        <input type="text" data-asp-title="${asp.id}" value="${escapeHtml(asp.title)}" class="asp-title flex-1 bg-transparent text-xs font-bold text-slate-800 border-b border-transparent focus:border-navy focus:outline-none"/>
+                      </label>
+                      <div class="flex items-center gap-1">
+                        ${asp.isGroup ? `<button data-add-sub="${asp.id}" class="btn-add-sub px-2 py-1 rounded bg-blue-50 text-navy text-[10px] font-bold">+ Sub</button>` : ''}
+                        <button data-up="${asp.id}" class="btn-up p-1 rounded hover:bg-slate-200"><i data-lucide="arrow-up" class="w-3.5 h-3.5"></i></button>
+                        <button data-down="${asp.id}" class="btn-down p-1 rounded hover:bg-slate-200"><i data-lucide="arrow-down" class="w-3.5 h-3.5"></i></button>
+                        <button data-del-asp="${asp.id}" class="btn-del-asp p-1 rounded hover:bg-rose-100 text-rose-600"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                      </div>
+                    </div>
+                    ${asp.isGroup && asp.children?.length ? `
+                      <div class="mt-2 pl-7 space-y-1.5">
+                        ${asp.children.map(sub => `
+                          <div class="flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded-lg border border-slate-100">
+                            <label class="flex items-center gap-2 flex-1">
+                              <input type="checkbox" data-sub-chk="${asp.id}:${sub.id}" ${sub.active ? 'checked' : ''} class="sub-chk rounded accent-navy"/>
+                              <input type="text" data-sub-title="${asp.id}:${sub.id}" value="${escapeHtml(sub.title)}" class="sub-title flex-1 text-xs text-slate-700 bg-transparent focus:outline-none focus:border-b focus:border-navy"/>
+                            </label>
+                            <button data-del-sub="${asp.id}:${sub.id}" class="btn-del-sub text-rose-500 hover:bg-rose-50 p-1 rounded"><i data-lucide="x" class="w-3 h-3"></i></button>
+                          </div>
+                        `).join('')}
+                      </div>
+                    ` : ''}
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <!-- Skala Predikat & Ringkasan -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
+              <div>
+                <h3 class="font-bold text-sm text-navy-dark mb-2">Baris Ringkasan Tabel</h3>
+                <select id="summary-mode" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white">
+                  <option value="jumlah_only" ${state.design.summaryMode === 'jumlah_only' ? 'selected' : ''}>JUMLAH saja (Sesuai Contoh)</option>
+                  <option value="rata_only" ${state.design.summaryMode === 'rata_only' ? 'selected' : ''}>RATA-RATA saja</option>
+                  <option value="both" ${state.design.summaryMode === 'both' ? 'selected' : ''}>JUMLAH & RATA-RATA</option>
+                </select>
+              </div>
+              <div class="border-t border-slate-100 pt-3">
+                <h3 class="font-bold text-sm text-navy-dark mb-2">Skala Keterangan Nilai</h3>
+                <div class="space-y-2">
+                  ${state.design.grades.map((g, idx) => `
+                    <div class="grid grid-cols-12 gap-1.5 items-center text-xs">
+                      <input type="number" data-gmin="${idx}" value="${g.min}" class="g-in col-span-2 px-2 py-1.5 border rounded-lg text-center"/>
+                      <span class="col-span-1 text-center text-slate-400">-</span>
+                      <input type="number" data-gmax="${idx}" value="${g.max}" class="g-in col-span-2 px-2 py-1.5 border rounded-lg text-center"/>
+                      <input type="text" data-ggrade="${idx}" value="${escapeHtml(g.grade)}" class="g-in col-span-2 px-2 py-1.5 border rounded-lg text-center font-bold"/>
+                      <input type="text" data-glabel="${idx}" value="${escapeHtml(g.label)}" class="g-in col-span-5 px-2 py-1.5 border rounded-lg"/>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('map-major-select')?.addEventListener('change', e => {
+        ui.mappingMajor = e.target.value;
+        ui.activeMappingId = state.mappingByMajor?.[ui.mappingMajor] || '';
+        render();
+      });
+      document.getElementById('map-select')?.addEventListener('change', e => {
+        ui.activeMappingId = e.target.value;
+        state.mappingByMajor[majorCode] = ui.activeMappingId;
+        scheduleSave();
+        showToast(`Mapping aktif untuk ${majorCode} diperbarui.`, 'success');
+        render();
+      });
+      document.getElementById('map-jurusan-select')?.addEventListener('change', e => {
+        const nextMajor = e.target.value;
+        mapping.jurusan = nextMajor;
+        state.mappingByMajor[nextMajor] = mapping.id;
+        ui.mappingMajor = nextMajor;
+        scheduleSave();
+        showToast(`Profil mapping dihubungkan ke jurusan ${nextMajor}.`, 'success');
+        render();
+      });
+      document.getElementById('btn-new-mapping')?.addEventListener('click', () => {
+        const nm = uid('map');
+        state.mappings.push({
+          id: nm,
+          name: `${majorCode} - Profil ${state.mappings.filter(m => m.jurusan === majorCode).length + 1}`,
+          jurusan: majorCode,
+          isDefault: false,
+          aspects: [{ id: uid('asp'), title: 'DISIPLIN WAKTU', active: true, isGroup: false, children: [] }]
+        });
+        state.mappingByMajor[majorCode] = nm;
+        ui.activeMappingId = nm;
+        scheduleSave();
+        showToast(`Profil mapping baru untuk ${majorCode} ditambahkan.`, 'success');
+        render();
+      });
+      document.getElementById('btn-add-asp')?.addEventListener('click', () => {
+        mapping.aspects.push({ id: uid('asp'), title: 'ASPEK BARU', active: true, isGroup: false, children: [] });
+        scheduleSave(); render();
+      });
+      document.getElementById('btn-add-grp')?.addEventListener('click', () => {
+        mapping.aspects.push({
+          id: uid('grp'), title: 'KELOMPOK KETRAMPILAN BARU', active: true, isGroup: true,
+          children: [{ id: uid('sub'), title: 'Sub-aspek pertama', active: true }]
+        });
+        scheduleSave(); render();
+      });
+      document.querySelectorAll('.asp-chk').forEach(el => el.addEventListener('change', e => {
+        const a = mapping.aspects.find(x => x.id === e.target.dataset.aspChk);
+        if (a) { a.active = e.target.checked; scheduleSave(); }
+      }));
+      document.querySelectorAll('.asp-title').forEach(el => el.addEventListener('change', e => {
+        const a = mapping.aspects.find(x => x.id === e.target.dataset.aspTitle);
+        if (a) { a.title = e.target.value; scheduleSave(); }
+      }));
+      document.querySelectorAll('.btn-add-sub').forEach(el => el.addEventListener('click', () => {
+        const a = mapping.aspects.find(x => x.id === el.dataset.addSub);
+        if (a) { a.children.push({ id: uid('sub'), title: 'Sub-aspek baru', active: true }); scheduleSave(); render(); }
+      }));
+      document.querySelectorAll('.sub-chk').forEach(el => el.addEventListener('change', e => {
+        const [aid, sid] = e.target.dataset.subChk.split(':');
+        const sub = mapping.aspects.find(x => x.id === aid)?.children.find(c => c.id === sid);
+        if (sub) { sub.active = e.target.checked; scheduleSave(); }
+      }));
+      document.querySelectorAll('.sub-title').forEach(el => el.addEventListener('change', e => {
+        const [aid, sid] = e.target.dataset.subTitle.split(':');
+        const sub = mapping.aspects.find(x => x.id === aid)?.children.find(c => c.id === sid);
+        if (sub) { sub.title = e.target.value; scheduleSave(); }
+      }));
+      document.querySelectorAll('.btn-del-sub').forEach(el => el.addEventListener('click', () => {
+        const [aid, sid] = el.dataset.delSub.split(':');
+        const a = mapping.aspects.find(x => x.id === aid);
+        if (a) { a.children = a.children.filter(c => c.id !== sid); scheduleSave(); render(); }
+      }));
+      document.querySelectorAll('.btn-del-asp').forEach(el => el.addEventListener('click', () => {
+        mapping.aspects = mapping.aspects.filter(x => x.id !== el.dataset.delAsp);
+        scheduleSave(); render();
+      }));
+      document.querySelectorAll('.btn-up').forEach(el => el.addEventListener('click', () => {
+        const idx = mapping.aspects.findIndex(x => x.id === el.dataset.up);
+        if (idx > 0) { [mapping.aspects[idx-1], mapping.aspects[idx]] = [mapping.aspects[idx], mapping.aspects[idx-1]]; scheduleSave(); render(); }
+      }));
+      document.querySelectorAll('.btn-down').forEach(el => el.addEventListener('click', () => {
+        const idx = mapping.aspects.findIndex(x => x.id === el.dataset.down);
+        if (idx >= 0 && idx < mapping.aspects.length - 1) { [mapping.aspects[idx+1], mapping.aspects[idx]] = [mapping.aspects[idx], mapping.aspects[idx+1]]; scheduleSave(); render(); }
+      }));
+      document.getElementById('summary-mode')?.addEventListener('change', e => { state.design.summaryMode = e.target.value; scheduleSave(); showToast('Format ringkasan disimpan.', 'success'); });
+      document.querySelectorAll('.g-in').forEach(el => el.addEventListener('change', () => {
+        state.design.grades.forEach((g, idx) => {
+          g.min = Number(document.querySelector(`[data-gmin="${idx}"]`).value);
+          g.max = Number(document.querySelector(`[data-gmax="${idx}"]`).value);
+          g.grade = document.querySelector(`[data-ggrade="${idx}"]`).value;
+          g.label = document.querySelector(`[data-glabel="${idx}"]`).value;
+        });
+        scheduleSave();
+      }));
+    }
+
+    // --- TAB 4B: INPUT NILAI BERDASARKAN MAPPING ASPEK PENILAIAN ---
+    function getActiveScoreColumns(mapping) {
+      const cols = [];
+      if (!mapping?.aspects) return cols;
+      let num = 1;
+      for (const asp of mapping.aspects) {
+        if (!asp.active) continue;
+        if (asp.isGroup && asp.children?.length) {
+          for (const sub of asp.children) {
+            if (!sub.active) continue;
+            cols.push({
+              id: sub.id,
+              header: `${num}. ${sub.title}`,
+              shortHeader: sub.title,
+              groupTitle: asp.title
+            });
+          }
+        } else {
+          cols.push({
+            id: asp.id,
+            header: `${num}. ${asp.title}`,
+            shortHeader: asp.title,
+            groupTitle: ''
+          });
+        }
+        num++;
+      }
+      return cols;
+    }
+
+    function renderScoresTab(container) {
+      ensureMajorsState();
+      const majorCode = ui.mappingMajor || state.majors[0]?.code || 'MPLB';
+      const mappingId = state.mappingByMajor?.[majorCode];
+      const mapping = state.mappings.find(m => m.id === mappingId)
+        || state.mappings.find(m => String(m.jurusan || '').toUpperCase() === majorCode)
+        || state.mappings[0];
+      const cols = getActiveScoreColumns(mapping);
+      const students = state.students.filter(s =>
+        String(s.jurusan || '').toUpperCase() === majorCode &&
+        (!ui.filterDudi || s.dudiId === ui.filterDudi)
+      );
+
+      container.innerHTML = `
+        <div class="space-y-4">
+          <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div>
+              <h2 class="text-lg font-extrabold text-navy-dark flex items-center gap-2">
+                <i data-lucide="calculator" class="w-5 h-5 text-gold-dark"></i>
+                Input Nilai PKL (Berdasarkan Mapping)
+              </h2>
+              <p class="text-xs text-slate-500 mt-0.5">
+                Profil aktif: <b class="text-navy-dark">${escapeHtml(mapping?.name || '-')}</b> (${cols.length} aspek aktif). Nilai dapat diketik langsung di tabel atau diimpor lewat Excel.
+              </p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button id="btn-dl-score-template" class="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 text-xs font-semibold hover:bg-emerald-100">
+                <i data-lucide="file-down" class="w-4 h-4 text-emerald-600"></i> Download Format Nilai
+              </button>
+              <label class="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-blue-200 bg-blue-50 text-navy text-xs font-semibold hover:bg-blue-100 cursor-pointer">
+                <i data-lucide="file-up" class="w-4 h-4 text-navy"></i> Import Nilai Excel
+                <input id="input-import-score-excel" type="file" accept=".xlsx,.xls,.csv" class="hidden" />
+              </label>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="p-4 border-b border-slate-100 flex flex-wrap items-center gap-3">
+              <select id="score-major-select" class="px-3 py-2 text-xs font-bold rounded-xl border border-navy/30 bg-blue-50 text-navy-dark">
+                ${state.majors.map(m => `<option value="${escapeHtml(m.code)}" ${m.code === majorCode ? 'selected' : ''}>Jurusan: ${escapeHtml(m.code)} — ${escapeHtml(m.name)}</option>`).join('')}
+              </select>
+              <select id="score-dudi-filter" class="px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white">
+                <option value="">Semua DUDI</option>
+                ${state.dudis.map(d => `<option value="${d.id}" ${ui.filterDudi === d.id ? 'selected' : ''}>${escapeHtml(d.name)}</option>`).join('')}
+              </select>
+              <span class="text-xs text-slate-500 ml-auto">Total siswa: <b>${students.length}</b></span>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs text-left">
+                <thead class="bg-slate-50 text-slate-600 uppercase font-bold border-b border-slate-200">
+                  <tr>
+                    <th class="px-3 py-3 sticky left-0 bg-slate-50 z-10 min-w-[200px]">Nama Siswa / NIS</th>
+                    ${cols.map(c => `
+                      <th class="px-2 py-2 text-center min-w-[110px]" title="${escapeHtml(c.groupTitle ? c.groupTitle + ' - ' + c.shortHeader : c.shortHeader)}">
+                        <div class="line-clamp-2 text-[10px] leading-tight">${escapeHtml(c.shortHeader)}</div>
+                      </th>
+                    `).join('')}
+                    <th class="px-3 py-3 text-center min-w-[70px]">Jumlah</th>
+                    <th class="px-3 py-3 text-center min-w-[70px]">Rata-rata</th>
+                    <th class="px-3 py-3 text-center min-w-[70px]">Predikat</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${students.length ? students.map(s => {
+                    const res = getStudentResolved(s);
+                    return `
+                    <tr class="hover:bg-slate-50/70">
+                      <td class="px-3 py-2.5 sticky left-0 bg-white z-10 border-r border-slate-100">
+                        <div class="font-bold text-navy-dark">${escapeHtml(s.name)}</div>
+                        <div class="text-[10px] text-slate-500">NIS: ${escapeHtml(s.nis || '-')} • ${escapeHtml(s.className)}</div>
+                      </td>
+                      ${cols.map(c => {
+                        const val = s.scores?.[c.id] ?? '';
+                        return `
+                        <td class="px-1.5 py-2 text-center">
+                          <input
+                            type="number" min="0" max="100"
+                            data-stu-score="${s.id}" data-asp-id="${c.id}"
+                            value="${escapeHtml(val)}"
+                            placeholder="-"
+                            class="inline-score-input w-16 px-2 py-1 text-center font-semibold border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-navy/30 focus:border-navy"
+                          />
+                        </td>`;
+                      }).join('')}
+                      <td class="px-3 py-2.5 text-center font-bold text-slate-700">${res.count ? res.total : '-'}</td>
+                      <td class="px-3 py-2.5 text-center font-bold text-navy-dark">${res.count ? res.avgRounded.toFixed(1) : '-'}</td>
+                      <td class="px-3 py-2.5 text-center">
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">${res.count ? escapeHtml(res.gradeInfo.grade) : '-'}</span>
+                      </td>
+                    </tr>`;
+                  }).join('') : `
+                    <tr>
+                      <td colspan="${cols.length + 4}" class="px-4 py-8 text-center text-slate-500">
+                        Belum ada siswa terdaftar di jurusan <b>${escapeHtml(majorCode)}</b>.
+                      </td>
+                    </tr>
+                  `}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('score-major-select')?.addEventListener('change', e => {
+        ui.mappingMajor = e.target.value;
+        render();
+      });
+      document.getElementById('score-dudi-filter')?.addEventListener('change', e => {
+        ui.filterDudi = e.target.value;
+        render();
+      });
+      document.getElementById('btn-dl-score-template')?.addEventListener('click', () => downloadScoreTemplateExcel(majorCode, mapping, cols));
+      document.getElementById('input-import-score-excel')?.addEventListener('change', e => handleScoreExcelImport(e, majorCode, mapping, cols));
+      document.querySelectorAll('.inline-score-input').forEach(inp => {
+        inp.addEventListener('change', e => {
+          const sid = e.target.dataset.stuScore;
+          const aid = e.target.dataset.aspId;
+          const stu = state.students.find(x => x.id === sid);
+          if (!stu) return;
+          if (!stu.scores) stu.scores = {};
+          const raw = e.target.value.trim();
+          if (raw === '') {
+            delete stu.scores[aid];
+          } else {
+            const num = Math.max(0, Math.min(100, Number(raw)));
+            stu.scores[aid] = isNaN(num) ? '' : num;
+          }
+          scheduleSave();
+          render();
+        });
+      });
+    }
+
+    function downloadScoreTemplateExcel(majorCode, mapping, cols) {
+      if (typeof XLSX === 'undefined') {
+        return showToast('Library Excel belum termuat, pastikan koneksi internet aktif.', 'error');
+      }
+      const students = state.students.filter(s => String(s.jurusan || '').toUpperCase() === majorCode);
+      const headers = ['NIS', 'NAMA', 'KELAS', ...cols.map(c => c.shortHeader)];
+      const rows = students.map(s => [
+        s.nis || '',
+        s.name || '',
+        s.className || '',
+        ...cols.map(c => s.scores?.[c.id] ?? '')
+      ]);
+
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+      ws['!cols'] = [{ wch: 14 }, { wch: 28 }, { wch: 14 }, ...cols.map(() => ({ wch: 22 }))];
+      XLSX.utils.book_append_sheet(wb, ws, `Nilai_${majorCode}`);
+
+      XLSX.writeFile(wb, `Format_Nilai_PKL_${majorCode}_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      showToast(`Format nilai Excel jurusan ${majorCode} berhasil diunduh.`, 'success');
+    }
+
+    function handleScoreExcelImport(e, majorCode, mapping, cols) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      if (typeof XLSX === 'undefined') {
+        showToast('Library Excel belum termuat, pastikan koneksi internet aktif.', 'error');
+        e.target.value = '';
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (evt) => {
+        try {
+          const data = new Uint8Array(evt.target.result);
+          const wb = XLSX.read(data, { type: 'array' });
+          const ws = wb.Sheets[wb.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
+
+          if (!rows.length) {
+            showToast('File Excel nilai kosong.', 'warning');
+            return;
+          }
+
+          let updatedCount = 0;
+          rows.forEach((raw) => {
+            const norm = {};
+            Object.keys(raw).forEach(k => {
+              norm[String(k).trim().toUpperCase()] = raw[k];
+            });
+            const nis = String(norm['NIS'] || norm['NISN'] || '').trim();
+            const name = String(norm['NAMA'] || norm['NAMA LENGKAP'] || '').trim().toUpperCase();
+            if (!nis && !name) return;
+
+            const stu = state.students.find(s =>
+              (nis && String(s.nis || '').trim() === nis) ||
+              (name && String(s.name || '').trim().toUpperCase() === name)
+            );
+            if (!stu) return;
+            if (!stu.scores) stu.scores = {};
+
+            cols.forEach(c => {
+              const keyMatch = Object.keys(raw).find(k => String(k).trim().toUpperCase() === c.shortHeader.trim().toUpperCase());
+              if (!keyMatch) return;
+              const valStr = String(raw[keyMatch]).trim();
+              if (valStr !== '' && !isNaN(Number(valStr))) {
+                stu.scores[c.id] = Math.max(0, Math.min(100, Number(valStr)));
+              }
+            });
+            updatedCount++;
+          });
+
+          if (updatedCount === 0) {
+            showToast('Tidak ada siswa yang cocok dengan NIS/NAMA di file Excel.', 'warning');
+          } else {
+            scheduleSave();
+            showToast(`Berhasil mengimpor nilai untuk ${updatedCount} siswa.`, 'success');
+            render();
+          }
+        } catch (err) {
+          console.error(err);
+          showToast('Gagal membaca file Excel nilai.', 'error');
+        } finally {
+          e.target.value = '';
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    // --- TAB 5: PENGATURAN BACKGROUND & DESAIN ---
+    function renderDesignTab(container) {
+      ensureMajorsState();
+      const majorCode = ui.designMajor || state.majors[0]?.code || 'MPLB';
+      const majorObj = getMajorByCode(majorCode);
+      const side = ui.designSide;
+      const cfg = state.designByMajor[majorCode][side];
+      const sampleStudent = state.students.find(s => s.jurusan === majorCode) || {
+        ...(state.students[0] || {}),
+        jurusan: majorCode,
+        className: `XII ${majorCode} 1`,
+        certNumber: generateCertNumber(1, majorCode, '2026-12-31'),
+      };
+      const effectiveDesign = getDesignForJurusan(majorCode);
+      const miniHtml = side === 'front'
+        ? renderFrontPageHTML(sampleStudent, effectiveDesign)
+        : renderBackPageHTML(sampleStudent, effectiveDesign);
+
+      const presets = side === 'front'
+        ? [
+            { id: 'mplb_front', label: 'Default Depan MPLB', tag: 'Gelombang' },
+            { id: 'royal_navy_ribbon', label: 'Royal Navy Ribbon', tag: 'Klasik' },
+            { id: 'gold_luxury_frame', label: 'Gold Luxury Frame', tag: 'Emas' },
+            { id: 'modern_diagonal', label: 'Modern Diagonal', tag: 'Modern' },
+            { id: 'wave_aurora', label: 'Wave Aurora', tag: 'Dinamis' },
+            { id: 'corporate_tech', label: 'Corporate Grid', tag: 'Teknis' },
+            { id: 'batik_classic', label: 'Batik Nusantara', tag: 'Budaya' },
+            { id: 'emerald_gold', label: 'Royal Emerald & Gold', tag: 'Hijau' },
+            { id: 'emerald_crest', label: 'Emerald Crest', tag: 'Hijau' },
+            { id: 'maroon_gold', label: 'Classic Maroon & Gold', tag: 'Marun' },
+            { id: 'imperial_crimson', label: 'Imperial Crimson', tag: 'Merah' },
+            { id: 'geometric_slate', label: 'Minimalist Geometric', tag: 'Simpel' },
+            { id: 'plain', label: 'Putih Polos (Blanko)', tag: 'Polos' },
+          ]
+        : [
+            { id: 'mplb_back', label: 'Default Transkrip MPLB', tag: 'Gelombang' },
+            { id: 'header_band_clean', label: 'Header Band Bersih', tag: 'Formal' },
+            { id: 'corporate_tech', label: 'Corporate Grid', tag: 'Teknis' },
+            { id: 'gold_luxury_frame', label: 'Gold Luxury Frame', tag: 'Emas' },
+            { id: 'batik_classic', label: 'Batik Nusantara', tag: 'Budaya' },
+            { id: 'emerald_crest', label: 'Emerald Crest', tag: 'Hijau' },
+            { id: 'imperial_crimson', label: 'Imperial Crimson', tag: 'Merah' },
+            { id: 'geometric_slate', label: 'Minimalist Geometric', tag: 'Simpel' },
+            { id: 'plain', label: 'Putih Polos (Blanko)', tag: 'Polos' },
+          ];
+
+      container.innerHTML = `
+        <div class="space-y-4">
+          <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div>
+              <h2 class="text-lg font-extrabold text-navy-dark">Pengaturan Background & Desain per Jurusan</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Setting background depan & transkrip terpisah untuk tiap jurusan. Saat mencetak sertifikat TSM akan memakai setting TSM, MPLB memakai setting MPLB.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="des-major-select" class="px-3 py-2 text-xs font-bold rounded-xl border border-navy/30 bg-blue-50 text-navy-dark">
+                ${state.majors.map(m => `<option value="${escapeHtml(m.code)}" ${m.code === majorCode ? 'selected' : ''}>Jurusan: ${escapeHtml(m.code)} — ${escapeHtml(m.name)}</option>`).join('')}
+              </select>
+              <div class="flex bg-slate-100 p-1 rounded-xl">
+                <button data-side="front" class="side-btn px-3 py-1.5 rounded-lg text-xs font-bold ${side === 'front' ? 'bg-white text-navy-dark shadow' : 'text-slate-600'}">Halaman Depan</button>
+                <button data-side="back" class="side-btn px-3 py-1.5 rounded-lg text-xs font-bold ${side === 'back' ? 'bg-white text-navy-dark shadow' : 'text-slate-600'}">Transkrip Nilai</button>
+              </div>
+              <button id="btn-reset-design" class="px-3 py-2 rounded-xl border border-rose-200 text-rose-600 text-xs font-semibold hover:bg-rose-50">Reset ${escapeHtml(majorCode)}</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+            <!-- Panel Kontrol -->
+            <div class="xl:col-span-5 bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
+              <div class="flex items-center justify-between bg-slate-50 px-3 py-2 rounded-xl border border-slate-200/70">
+                <span class="text-xs font-bold text-navy-dark">Aktif Mengedit: ${escapeHtml(majorCode)} ${majorObj ? `(${escapeHtml(majorObj.name)})` : ''}</span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gold/25 text-navy-dark uppercase">${side === 'front' ? 'Depan' : 'Transkrip'}</span>
+              </div>
+              <button id="btn-reset-design" class="px-3 py-2 rounded-xl border border-rose-200 text-rose-600 text-xs font-semibold hover:bg-rose-50">Reset Default</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+            <!-- Panel Kontrol -->
+            <div class="xl:col-span-5 bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
+              <div>
+                <div class="flex items-center justify-between mb-2">
+                  <label class="block text-xs font-bold text-navy-dark">Galeri Pilihan Background SVG (${presets.length} Desain)</label>
+                  <span class="text-[10px] text-slate-500">Klik untuk pilih</span>
+                </div>
+                <select id="des-preset" class="hidden">
+                  ${presets.map(p => `<option value="${p.id}" ${cfg.preset === p.id ? 'selected' : ''}>${p.label}</option>`).join('')}
+                </select>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-64 overflow-y-auto pr-1">
+                  ${presets.map(p => {
+                    const selected = !cfg.customBg && cfg.preset === p.id;
+                    return `
+                    <button type="button" data-preset-card="${p.id}" class="preset-card group text-left rounded-xl border p-1.5 transition ${selected ? 'border-navy ring-2 ring-navy/30 bg-blue-50/50' : 'border-slate-200 hover:border-gold bg-white'}">
+                      <div class="w-full aspect-[297/210] rounded-lg overflow-hidden border border-slate-100 bg-white">
+                        ${getBackgroundSVG(p.id, cfg.primaryColor, cfg.secondaryColor)}
+                      </div>
+                      <div class="mt-1 flex items-center justify-between gap-1 px-0.5">
+                        <span class="text-[10px] font-bold text-slate-800 truncate">${escapeHtml(p.label)}</span>
+                        <span class="text-[9px] px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 shrink-0">${escapeHtml(p.tag)}</span>
+                      </div>
+                    </button>`;
+                  }).join('')}
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Warna Utama (Navy)</label>
+                  <input id="des-pcolor" type="color" value="${cfg.primaryColor}" class="w-full h-9 rounded-lg border cursor-pointer"/>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Warna Emas / Aksen</label>
+                  <input id="des-scolor" type="color" value="${cfg.secondaryColor}" class="w-full h-9 rounded-lg border cursor-pointer"/>
+                </div>
+              </div>
+
+              <div class="border-t border-slate-100 pt-3 space-y-2">
+                <label class="block text-xs font-bold text-navy-dark">Upload Background Kustom (Semua Format Gambar)</label>
+                <div class="flex gap-2">
+                  <label class="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-dashed border-navy/40 bg-blue-50/50 text-navy text-xs font-semibold cursor-pointer hover:bg-blue-50">
+                    <i data-lucide="image-plus" class="w-4 h-4"></i> Pilih Gambar Background
+                    <input id="des-upload-bg" type="file" accept="image/*,.webp,.gif,.bmp,.avif,.tif,.tiff,.heic,.heif,.ico,.svg" class="hidden"/>
+                  </label>
+                  ${cfg.customBg ? `<button id="btn-clear-bg" class="px-3 py-2 rounded-xl bg-rose-50 text-rose-600 text-xs font-semibold">Hapus</button>` : ''}
+                </div>
+                <div class="grid grid-cols-2 gap-3 pt-1">
+                  <div>
+                    <label class="text-[11px] text-slate-600">Opasitas (${cfg.bgOpacity}%)</label>
+                    <input id="des-opacity" type="range" min="15" max="100" value="${cfg.bgOpacity}" class="w-full accent-navy"/>
+                  </div>
+                  <div>
+                    <label class="text-[11px] text-slate-600">Fit Gambar</label>
+                    <select id="des-fit" class="w-full px-2 py-1 text-xs rounded-lg border border-slate-200 bg-white">
+                      <option value="cover" ${cfg.bgFit === 'cover' ? 'selected' : ''}>Cover</option>
+                      <option value="contain" ${cfg.bgFit === 'contain' ? 'selected' : ''}>Contain</option>
+                      <option value="fill" ${cfg.bgFit === 'fill' ? 'selected' : ''}>Stretch</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <div class="border-t border-slate-100 pt-3 space-y-2">
+                <div class="flex items-center justify-between">
+                  <label class="text-xs font-bold text-navy-dark flex items-center gap-2">
+                    <input id="des-show-badge" type="checkbox" ${cfg.showBadge ? 'checked' : ''} class="rounded accent-navy"/>
+                    Tampilkan Lencana / Logo
+                  </label>
+                  <select id="des-badge-pos" class="px-2 py-1 text-xs rounded-lg border border-slate-200 bg-white">
+                    <option value="top-left" ${cfg.badgePosition === 'top-left' ? 'selected' : ''}>Kiri Atas</option>
+                    <option value="top-right" ${cfg.badgePosition === 'top-right' ? 'selected' : ''}>Kanan Atas</option>
+                    <option value="bottom-left" ${cfg.badgePosition === 'bottom-left' ? 'selected' : ''}>Kiri Bawah</option>
+                  </select>
+                </div>
+                <label class="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-medium cursor-pointer hover:bg-slate-50">
+                  <i data-lucide="upload" class="w-3.5 h-3.5"></i> Ganti dengan Logo Sekolah PNG
+                  <input id="des-upload-logo" type="file" accept="image/*" class="hidden"/>
+                </label>
+              </div>
+
+              ${side === 'front' ? `
+              <div class="border-t border-slate-100 pt-3 grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Font Judul</label>
+                  <select id="des-tfont" class="w-full px-2 py-1.5 text-xs rounded-lg border border-slate-200 bg-white">
+                    <option value="script" ${cfg.titleFont === 'script' ? 'selected' : ''}>Kaligrafi (Great Vibes)</option>
+                    <option value="brush" ${cfg.titleFont === 'brush' ? 'selected' : ''}>Brush (Alex Brush)</option>
+                    <option value="serif" ${cfg.titleFont === 'serif' ? 'selected' : ''}>Serif Elegan</option>
+                    <option value="cinzel" ${cfg.titleFont === 'cinzel' ? 'selected' : ''}>Formal (Cinzel)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Ukuran Nama (${cfg.nameSize}pt)</label>
+                  <input id="des-nsize" type="range" min="20" max="42" value="${cfg.nameSize}" class="w-full accent-navy"/>
+                </div>
+              </div>` : ''}
+
+              <div class="border-t border-slate-100 pt-3">
+                <label class="block text-xs font-bold text-navy-dark mb-1.5">Margin Teks (mm)</label>
+                <div class="grid grid-cols-4 gap-2 text-[10px]">
+                  <label>Atas<input id="des-mt" type="number" value="${cfg.marginTop}" class="w-full mt-0.5 px-2 py-1 border rounded-lg"/></label>
+                  <label>Bawah<input id="des-mb" type="number" value="${cfg.marginBottom}" class="w-full mt-0.5 px-2 py-1 border rounded-lg"/></label>
+                  <label>Kiri<input id="des-ml" type="number" value="${cfg.marginLeft}" class="w-full mt-0.5 px-2 py-1 border rounded-lg"/></label>
+                  <label>Kanan<input id="des-mr" type="number" value="${cfg.marginRight}" class="w-full mt-0.5 px-2 py-1 border rounded-lg"/></label>
+                </div>
+              </div>
+            </div>
+
+            <!-- Pratinjau Mini -->
+            <div class="xl:col-span-7 bg-slate-200/80 rounded-2xl p-4 flex items-center justify-center overflow-hidden border border-slate-300/60">
+              <div style="zoom:0.52;">
+                ${miniHtml}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('des-major-select')?.addEventListener('change', e => { ui.designMajor = e.target.value; render(); });
+      document.querySelectorAll('.side-btn').forEach(b => b.addEventListener('click', () => { ui.designSide = b.dataset.side; render(); }));
+      document.getElementById('btn-reset-design')?.addEventListener('click', () => {
+        const fresh = createDefaultDesign();
+        state.designByMajor[majorCode] = { front: { ...fresh.front }, back: { ...fresh.back } };
+        scheduleSave();
+        showToast(`Desain jurusan ${majorCode} dikembalikan ke default.`, 'info');
+        render();
+      });
+      document.getElementById('des-preset')?.addEventListener('change', e => { cfg.preset = e.target.value; cfg.customBg = ''; scheduleSave(); render(); });
+      document.querySelectorAll('.preset-card').forEach(btn => btn.addEventListener('click', () => {
+        cfg.preset = btn.dataset.presetCard;
+        cfg.customBg = '';
+        scheduleSave();
+        render();
+      }));
+      document.getElementById('des-pcolor')?.addEventListener('input', e => { cfg.primaryColor = e.target.value; scheduleSave(); render(); });
+      document.getElementById('des-scolor')?.addEventListener('input', e => { cfg.secondaryColor = e.target.value; scheduleSave(); render(); });
+      document.getElementById('des-opacity')?.addEventListener('input', e => { cfg.bgOpacity = Number(e.target.value); scheduleSave(); render(); });
+      document.getElementById('des-fit')?.addEventListener('change', e => { cfg.bgFit = e.target.value; scheduleSave(); render(); });
+      document.getElementById('des-show-badge')?.addEventListener('change', e => { cfg.showBadge = e.target.checked; scheduleSave(); render(); });
+      document.getElementById('des-badge-pos')?.addEventListener('change', e => { cfg.badgePosition = e.target.value; scheduleSave(); render(); });
+      document.getElementById('btn-clear-bg')?.addEventListener('click', () => { cfg.customBg = ''; scheduleSave(); render(); });
+      document.getElementById('des-tfont')?.addEventListener('change', e => { cfg.titleFont = e.target.value; scheduleSave(); render(); });
+      document.getElementById('des-nsize')?.addEventListener('input', e => { cfg.nameSize = Number(e.target.value); scheduleSave(); render(); });
+      ['mt','mb','ml','mr'].forEach((k, idx) => {
+        const props = ['marginTop','marginBottom','marginLeft','marginRight'];
+        document.getElementById('des-' + k)?.addEventListener('change', e => { cfg[props[idx]] = Number(e.target.value); scheduleSave(); render(); });
+      });
+      document.getElementById('des-upload-bg')?.addEventListener('change', async e => {
+        const inputEl = e.target;
+        const file = inputEl.files?.[0];
+        if (!file) return;
+
+        const fileName = (file.name || '').toLowerCase();
+        const isImageLike = !file.type || file.type.startsWith('image/') ||
+          /\.(jpe?g|png|webp|gif|bmp|avif|tif?f|heic|heif|ico|svg)$/i.test(fileName);
+
+        if (!isImageLike) {
+          inputEl.value = '';
+          return showToast('File harus berupa gambar.', 'warning');
+        }
+
+        try {
+          showToast('Mengunggah & memproses background...', 'info');
+          const isGifOrSvg = file.type === 'image/gif' || file.type === 'image/svg+xml' || /\.(gif|svg)$/i.test(fileName);
+          const outMime = isGifOrSvg ? 'image/png' : 'image/jpeg';
+          const processed = await compressImageFile(file, 1600, 1130, outMime, 0.85);
+
+          if (!processed || typeof processed !== 'string' || !processed.startsWith('data:image')) {
+            throw new Error('Hasil gambar tidak valid');
+          }
+
+          // Jika ukuran data URL terlalu besar (> 950KB) untuk Firestore, kompres ulang lebih agresif
+          let finalBg = processed;
+          if (!isGifOrSvg && finalBg.length > 950000) {
+            finalBg = await compressImageFile(file, 1280, 905, 'image/jpeg', 0.72);
+          }
+
+          ensureMajorsState();
+          if (!state.designByMajor[majorCode]) {
+            const fresh = createDefaultDesign();
+            state.designByMajor[majorCode] = { front: { ...fresh.front }, back: { ...fresh.back } };
+          }
+          state.designByMajor[majorCode][side].customBg = finalBg;
+
+          scheduleSave();
+          showToast(`Background kustom ${majorCode} (${side === 'front' ? 'Depan' : 'Transkrip'}) berhasil diterapkan.`, 'success');
+          render();
+        } catch (err) {
+          console.error('Upload background error:', err);
+          showToast(`Gagal memproses gambar: ${err?.message || 'format tidak didukung'}.`, 'error');
+        } finally {
+          inputEl.value = '';
+        }
+      });
+      document.getElementById('des-upload-logo')?.addEventListener('change', async e => {
+        const inputEl = e.target;
+        const file = inputEl.files?.[0];
+        if (!file) return;
+        try {
+          ensureMajorsState();
+          const processedLogo = await compressImageFile(file, 400, 400, 'image/png', 0.9);
+          state.designByMajor[majorCode][side].customLogo = processedLogo;
+          scheduleSave();
+          showToast('Logo berhasil diperbarui.', 'success');
+          render();
+        } catch (err) {
+          showToast('Gagal memproses logo.', 'error');
+        } finally {
+          inputEl.value = '';
+        }
+      });
+    }
+
+    // =========================================================================
+    // 10. BACKUP / RESTORE JSON, TEMPLATE EXCEL & IMPORT/EXPORT
+    // =========================================================================
+    function downloadExcelTemplate() {
+      if (typeof XLSX === 'undefined') {
+        return showToast('Library Excel belum termuat, pastikan koneksi internet aktif.', 'error');
+      }
+      ensureMajorsState();
+      const defaultMajor = state.majors[0]?.code || 'MPLB';
+      const defaultDudi = state.dudis[0]?.name || 'STKIP PGRI Pacitan';
+
+      const headers = [
+        'NIS', 'NAMA', 'KELAS', 'JURUSAN', 'NOMOR_SERTIFIKAT', 'DUDI', 'HASIL', 'TGL_MULAI', 'TGL_SELESAI', 'TGL_CETAK'
+      ];
+      const exampleRows = [
+        ['2401010', 'BUDI SANTOSO', 'XII MPLB 1', defaultMajor, '', defaultDudi, 'AUTO', '2026-07-01', '2026-12-31', '2026-12-31'],
+        ['2401011', 'SITI AMINAH', 'XII TKJ 1', state.majors[2]?.code || defaultMajor, '', state.dudis[1]?.name || defaultDudi, 'BAIK', '2026-07-01', '2026-12-31', '2026-12-31'],
+      ];
+
+      const wb = XLSX.utils.book_new();
+      const wsData = XLSX.utils.aoa_to_sheet([headers, ...exampleRows]);
+      wsData['!cols'] = [
+        { wch: 14 }, { wch: 28 }, { wch: 14 }, { wch: 12 }, { wch: 26 },
+        { wch: 28 }, { wch: 14 }, { wch: 14 }, { wch: 14 }, { wch: 14 }
+      ];
+      XLSX.utils.book_append_sheet(wb, wsData, 'Data_Siswa');
+
+      // Sheet Referensi agar mudah copy-paste kode jurusan & nama DUDI
+      const refRows = [
+        ['KODE JURUSAN', 'NAMA JURUSAN', '', 'NAMA DUDI TERDAFTAR'],
+      ];
+      const maxLen = Math.max(state.majors.length, state.dudis.length);
+      for (let i = 0; i < maxLen; i++) {
+        refRows.push([
+          state.majors[i]?.code || '',
+          state.majors[i]?.name || '',
+          '',
+          state.dudis[i]?.name || ''
+        ]);
+      }
+      const wsRef = XLSX.utils.aoa_to_sheet(refRows);
+      wsRef['!cols'] = [{ wch: 16 }, { wch: 40 }, { wch: 4 }, { wch: 32 }];
+      XLSX.utils.book_append_sheet(wb, wsRef, 'Referensi');
+
+      XLSX.writeFile(wb, `Template_Siswa_PKL_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      showToast('Template Excel (.xlsx) berhasil diunduh.', 'success');
+    }
+
+    function downloadDudiExcelTemplate() {
+      if (typeof XLSX === 'undefined') {
+        return showToast('Library Excel belum termuat, pastikan koneksi internet aktif.', 'error');
+      }
+      const headers = [
+        'NAMA_DUDI', 'ALAMAT', 'KOTA', 'JABATAN_PENANDATANGAN', 'NAMA_PENANDATANGAN', 'NIP_PENANDATANGAN', 'TGL_MULAI', 'TGL_SELESAI', 'TGL_CETAK'
+      ];
+      const existingRows = state.dudis.map(d => [
+        d.name || '',
+        d.address || '',
+        d.city || 'Pacitan',
+        d.signerTitle || 'Pimpinan',
+        d.signerName || '',
+        d.signerNip || '',
+        d.startDate || '2026-07-01',
+        d.endDate || '2026-12-31',
+        d.issueDate || d.endDate || '2026-12-31'
+      ]);
+      const sampleRows = existingRows.length ? existingRows : [
+        ['PT CONTOH TEKNOLOGI', 'Jl. Ahmad Yani No. 10, Pacitan', 'Pacitan', 'Pimpinan', 'NAMA PIMPINAN, S.T', '', '2026-07-01', '2026-12-31', '2026-12-31']
+      ];
+
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.aoa_to_sheet([headers, ...sampleRows]);
+      ws['!cols'] = [
+        { wch: 28 }, { wch: 34 }, { wch: 16 }, { wch: 24 },
+        { wch: 28 }, { wch: 24 }, { wch: 14 }, { wch: 14 }, { wch: 14 }
+      ];
+      XLSX.utils.book_append_sheet(wb, ws, 'Data_DUDI');
+
+      XLSX.writeFile(wb, `Format_Data_DUDI_PKL_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      showToast('Format Excel DUDI (.xlsx) berhasil diunduh.', 'success');
+    }
+
+    function handleDudiExcelImport(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      if (typeof XLSX === 'undefined') {
+        showToast('Library Excel belum termuat, pastikan koneksi internet aktif.', 'error');
+        e.target.value = '';
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (evt) => {
+        try {
+          const data = new Uint8Array(evt.target.result);
+          const wb = XLSX.read(data, { type: 'array' });
+          const ws = wb.Sheets[wb.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
+
+          if (!rows.length) {
+            showToast('File Excel DUDI kosong.', 'warning');
+            return;
+          }
+
+          let addedCount = 0;
+          let updatedCount = 0;
+
+          rows.forEach((raw) => {
+            const row = {};
+            Object.keys(raw).forEach(k => {
+              row[String(k).trim().toUpperCase().replace(/\s+/g, '_')] = raw[k];
+            });
+
+            const name = String(row.NAMA_DUDI || row.NAMA || row.INSTANSI || row.TEMPAT_PKL || '').trim();
+            if (!name) return;
+
+            const existing = state.dudis.find(d => d.name.trim().toLowerCase() === name.toLowerCase());
+            const dudiData = {
+              id: existing ? existing.id : uid('dudi'),
+              name,
+              address: String(row.ALAMAT || existing?.address || '').trim(),
+              city: String(row.KOTA || existing?.city || 'Pacitan').trim(),
+              signerTitle: String(row.JABATAN_PENANDATANGAN || row.JABATAN || existing?.signerTitle || 'Pimpinan').trim(),
+              signerName: String(row.NAMA_PENANDATANGAN || row.PIMPINAN || existing?.signerName || '').trim(),
+              signerNip: String(row.NIP_PENANDATANGAN || row.NIP || existing?.signerNip || '').trim(),
+              startDate: String(row.TGL_MULAI || existing?.startDate || '2026-07-01').trim(),
+              endDate: String(row.TGL_SELESAI || existing?.endDate || '2026-12-31').trim(),
+              issueDate: String(row.TGL_CETAK || row.TGL_SELESAI || existing?.issueDate || '2026-12-31').trim(),
+              mappingId: existing?.mappingId || state.mappings[0]?.id || '',
+              signatureImg: existing?.signatureImg || '',
+              signatureSize: existing?.signatureSize || 64,
+              stampImg: existing?.stampImg || '',
+              stampSize: existing?.stampSize || 78,
+            };
+
+            if (existing) {
+              state.dudis = state.dudis.map(d => d.id === existing.id ? dudiData : d);
+              updatedCount++;
+            } else {
+              state.dudis.push(dudiData);
+              addedCount++;
+            }
+          });
+
+          if (addedCount === 0 && updatedCount === 0) {
+            showToast('Tidak ada baris valid. Pastikan kolom NAMA_DUDI terisi.', 'warning');
+          } else {
+            scheduleSave();
+            showToast(`Import DUDI selesai: ${addedCount} baru, ${updatedCount} diperbarui.`, 'success');
+            render();
+          }
+        } catch (err) {
+          console.error(err);
+          showToast('Gagal membaca file Excel DUDI.', 'error');
+        } finally {
+          e.target.value = '';
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function handleExcelImport(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      if (typeof XLSX === 'undefined') {
+        showToast('Library Excel belum termuat, pastikan koneksi internet aktif.', 'error');
+        e.target.value = '';
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (evt) => {
+        try {
+          const data = new Uint8Array(evt.target.result);
+          const wb = XLSX.read(data, { type: 'array' });
+          const firstSheet = wb.SheetNames[0];
+          const ws = wb.Sheets[firstSheet];
+          const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
+
+          if (!rows.length) {
+            showToast('File Excel kosong atau tidak ada data siswa.', 'warning');
+            return;
+          }
+
+          ensureMajorsState();
+          let addedCount = 0;
+          let updatedCount = 0;
+
+          rows.forEach((raw) => {
+            // Normalisasi nama kolom (tidak sensitif huruf besar/kecil & spasi)
+            const row = {};
+            Object.keys(raw).forEach(k => {
+              row[String(k).trim().toUpperCase().replace(/\s+/g, '_')] = raw[k];
+            });
+
+            const name = String(row.NAMA || row.NAMA_LENGKAP || '').trim().toUpperCase();
+            if (!name) return;
+
+            const nis = String(row.NIS || row.NISN || '').trim();
+            const className = String(row.KELAS || 'XII').trim();
+            const rawMajor = String(row.JURUSAN || state.majors[0]?.code || 'MPLB').trim().toUpperCase();
+            const majorObj = state.majors.find(m => m.code.toUpperCase() === rawMajor || m.name.toUpperCase() === rawMajor);
+            const jurusan = majorObj ? majorObj.code : rawMajor;
+
+            const dudiName = String(row.DUDI || row.TEMPAT_PKL || '').trim().toLowerCase();
+            const dudiObj = state.dudis.find(d => d.name.toLowerCase() === dudiName || d.id === row.DUDI) || state.dudis[0];
+            const mappingObj = state.mappings.find(m => m.jurusan === jurusan) || state.mappings[0];
+
+            const existing = state.students.find(s => (nis && s.nis === nis) || s.name.toUpperCase() === name);
+            const nextNo = state.students.length + 1;
+            const certNumber = String(row.NOMOR_SERTIFIKAT || '').trim() || existing?.certNumber || generateCertNumber(nextNo, jurusan, String(row.TGL_CETAK || dudiObj?.issueDate || '2026-12-31'));
+            const resultOverride = String(row.HASIL || 'AUTO').trim().toUpperCase() || 'AUTO';
+
+            const stuData = {
+              id: existing ? existing.id : uid('stu'),
+              nis: nis || existing?.nis || '',
+              name,
+              className,
+              jurusan,
+              school: existing?.school || state.design.schoolName || 'SMK PGRI 1 Pacitan',
+              certNumber,
+              dudiId: dudiObj?.id || '',
+              mappingId: mappingObj?.id || existing?.mappingId || '',
+              startDateOverride: String(row.TGL_MULAI || '').trim() || existing?.startDateOverride || '',
+              endDateOverride: String(row.TGL_SELESAI || '').trim() || existing?.endDateOverride || '',
+              issueDateOverride: String(row.TGL_CETAK || '').trim() || existing?.issueDateOverride || '',
+              resultOverride: ['AUTO', 'SANGAT BAIK', 'BAIK', 'CUKUP', 'KURANG'].includes(resultOverride) ? resultOverride : 'AUTO',
+              scores: existing?.scores || {}
+            };
+
+            if (existing) {
+              state.students = state.students.map(s => s.id === existing.id ? stuData : s);
+              updatedCount++;
+            } else {
+              state.students.push(stuData);
+              ui.selectedIds.add(stuData.id);
+              addedCount++;
+            }
+          });
+
+          if (addedCount === 0 && updatedCount === 0) {
+            showToast('Tidak ada baris valid yang ditemukan. Pastikan kolom NAMA terisi.', 'warning');
+          } else {
+            if (!ui.selectedStudentId && state.students.length) {
+              ui.selectedStudentId = state.students[0].id;
+            }
+            scheduleSave();
+            showToast(`Import selesai: ${addedCount} siswa baru, ${updatedCount} diperbarui.`, 'success');
+            render();
+          }
+        } catch (err) {
+          console.error(err);
+          showToast('Gagal membaca file Excel. Pastikan format .xlsx / .xls / .csv valid.', 'error');
+        } finally {
+          e.target.value = '';
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function exportStudentsCSV() {
+      const headers = ['NIS', 'NAMA', 'KELAS', 'JURUSAN', 'NOMOR_SERTIFIKAT', 'DUDI', 'RATA_RATA', 'HASIL'];
+      const rows = state.students.map(s => {
+        const r = getStudentResolved(s);
+        return [s.nis, s.name, s.className, s.jurusan, s.certNumber, r.dudi.name, r.avgRounded, r.resultText]
+          .map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',');
+      });
+      const blob = new Blob([[headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `Database_Siswa_PKL_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      showToast('CSV berhasil diunduh.', 'success');
+    }
+
+    // Event Navigasi Sidebar & Backup JSON
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        ui.activeTab = btn.dataset.tab;
+        document.getElementById('sidebar').classList.add('-translate-x-full');
+        document.getElementById('sidebar-backdrop').classList.add('hidden');
+        render();
+      });
+    });
+
+    document.getElementById('mobile-menu-btn')?.addEventListener('click', () => {
+      document.getElementById('sidebar').classList.remove('-translate-x-full');
+      document.getElementById('sidebar-backdrop').classList.remove('hidden');
+    });
+    document.getElementById('close-sidebar-btn')?.addEventListener('click', () => {
+      document.getElementById('sidebar').classList.add('-translate-x-full');
+      document.getElementById('sidebar-backdrop').classList.add('hidden');
+    });
+    document.getElementById('sidebar-backdrop')?.addEventListener('click', () => {
+      document.getElementById('sidebar').classList.add('-translate-x-full');
+      document.getElementById('sidebar-backdrop').classList.add('hidden');
+    });
+
+    document.getElementById('btn-export-json')?.addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `Backup_Sertifikat_PKL_MPLB_2026.json`;
+      a.click();
+      showToast('Backup JSON berhasil diunduh.', 'success');
+    });
+
+    document.getElementById('input-import-json')?.addEventListener('change', e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (parsed && parsed.students && parsed.dudis && parsed.mappings) {
+            state = parsed;
+            ui.selectedStudentId = state.students[0]?.id || '';
+            ui.activeMappingId = state.mappings[0]?.id || '';
+            ui.selectedIds = new Set(state.students.map(s => s.id));
+            scheduleSave();
+            showToast('Backup JSON berhasil dipulihkan!', 'success');
+            render();
+          } else {
+            showToast('Format JSON tidak valid.', 'error');
+          }
+        } catch {
+          showToast('Gagal membaca file JSON.', 'error');
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    // Jalankan Aplikasi
+    window.addEventListener('load', () => {
+      render();
+      initFirebaseAndLoad();
+    });
+  </script>
+</body>
+</html>
